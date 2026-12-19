@@ -104,29 +104,29 @@ void ProcessSpiritPresuresResponse(const GamePacket& packet) {
         for (int32_t j = 0; j < skillCount; ++j) spirit.skillList.push_back(reader.U32());
 
         spirit.name = GetPetName(static_cast<int>(spirit.eggIid));
-        if (spirit.name.empty()) spirit.name = L"妖怪ID " + std::to_wstring(spirit.eggIid);
+        if (spirit.name.empty()) spirit.name = L"ID Yêu quái " + std::to_wstring(spirit.eggIid);
 
         spirit.elem = 0;
         const int elemId = GetPetElem(static_cast<int>(spirit.eggIid));
         if (elemId != 0) {
             spirit.elem = static_cast<uint32_t>(elemId);
             spirit.elemName = GetElemName(elemId);
-            if (spirit.elemName.empty()) spirit.elemName = L"未知系别";
+            if (spirit.elemName.empty()) spirit.elemName = L"Hệ không rõ";
         } else {
-            spirit.elemName = L"未知系别";
+            spirit.elemName = L"Hệ không rõ";
         }
 
         if (spirit.character > 0) {
             spirit.characterName = GetGeniusName(static_cast<int>(spirit.character));
-            if (spirit.characterName.empty()) spirit.characterName = L"未知性格";
+            if (spirit.characterName.empty()) spirit.characterName = L"Tính cách không rõ";
         } else {
-            spirit.characterName = L"未知性格";
+            spirit.characterName = L"Tính cách không rõ";
         }
 
         spirit.skillNames.reserve(spirit.skillList.size());
         for (uint32_t skillId : spirit.skillList) {
             std::wstring skillName = GetSkillName(static_cast<int>(skillId));
-            if (skillName.empty()) skillName = L"技能" + std::to_wstring(skillId);
+            if (skillName.empty()) skillName = L"Kỹ năng " + std::to_wstring(skillId);
             spirit.skillNames.push_back(std::move(skillName));
         }
 
@@ -235,12 +235,12 @@ void ProcessSpiritSendSpiritResponse(const GamePacket& packet) {
     const int32_t result = static_cast<int32_t>(packet.params);
 
     if (result == 0) {
-        NotifySpiritAlert(L"精魄赠送失败，请稍后重试");
+        NotifySpiritAlert(L"Tặng Tinh Phách thất bại, vui lòng thử lại sau");
         return;
     }
 
     if (result != 1) {
-        NotifySpiritAlert(L"精魄赠送失败，返回状态异常: " + std::to_wstring(result));
+        NotifySpiritAlert(L"Tặng Tinh Phách thất bại, trạng thái phản hồi bất thường: " + std::to_wstring(result));
         return;
     }
 
@@ -248,7 +248,7 @@ void ProcessSpiritSendSpiritResponse(const GamePacket& packet) {
     size_t offset = 0;
     ByteReader reader(packet.body, offset);
     if (!reader.CanRead(2 * sizeof(int32_t))) {
-        NotifySpiritAlert(L"精魄赠送结果返回不完整，无法确认");
+        NotifySpiritAlert(L"Kết quả tặng Tinh Phách trả về không đầy đủ, không thể xác nhận");
         return;
     }
 
@@ -257,9 +257,9 @@ void ProcessSpiritSendSpiritResponse(const GamePacket& packet) {
 
     std::string friendNameUtf8;
     if (ReadPacketString(body, packet.body.size(), offset, friendNameUtf8)) {
-        NotifySpiritSuccess(L"精魄已成功赠送给【" + Utf8ToWide(friendNameUtf8) + L"】");
+        NotifySpiritSuccess(L"Đã tặng Tinh Phách thành công cho [" + Utf8ToWide(friendNameUtf8) + L"]");
     } else {
-        NotifySpiritAlert(L"精魄赠送结果返回不完整，无法确认");
+        NotifySpiritAlert(L"Kết quả tặng Tinh Phách trả về không đầy đủ, không thể xác nhận");
     }
 }
 
@@ -281,20 +281,20 @@ void ProcessSpiritPlayerInfoResponse(const GamePacket& packet) {
         if (ReadPacketString(body, packet.body.size(), offset, nameUtf8)) {
             NotifySpiritConfirm(Utf8ToWide(nameUtf8));
         } else {
-            NotifySpiritAlert(L"玩家信息返回不完整");
+            NotifySpiritAlert(L"Thông tin người chơi trả về không đầy đủ");
         }
         return;
     }
 
     if (result == 0) {
-        NotifySpiritAlert(L"该卡布号玩家不存在");
+        NotifySpiritAlert(L"Người chơi với ID Kabu này không tồn tại");
         return;
     }
 
     if (result == 2) {
-        NotifySpiritAlert(L"该卡布号玩家不在线");
+        NotifySpiritAlert(L"Người chơi với ID Kabu này không trực tuyến");
         return;
     }
 
-    NotifySpiritAlert(L"验证玩家信息失败，返回状态异常: " + std::to_wstring(result));
+    NotifySpiritAlert(L"Xác minh thông tin người chơi thất bại, trạng thái phản hồi bất thường: " + std::to_wstring(result));
 }

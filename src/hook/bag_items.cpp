@@ -302,7 +302,7 @@ BOOL SendReqPackageDataPacket(uint32_t packType) {
  */
 void ProcessPackageDataResponse(const GamePacket& packet) {
     if (packet.body.size() < 8) {
-        UIBridge::Instance().UpdateHelperText(L"背包数据响应格式错误");
+        UIBridge::Instance().UpdateHelperText(L"Định dạng phản hồi dữ liệu túi đồ bị lỗi");
         return;
     }
     
@@ -312,7 +312,7 @@ void ProcessPackageDataResponse(const GamePacket& packet) {
     const int packCount = reader.I32();
     decltype(g_packItems) items;
     decltype(g_itemPositionMap) positions;
-    const auto invalid = [] { UIBridge::Instance().UpdateHelperText(L"背包刷新失败，保留上次数据"); };
+    const auto invalid = [] { UIBridge::Instance().UpdateHelperText(L"Làm mới túi đồ thất bại, giữ lại dữ liệu cũ"); };
     if (packCount < 0) { invalid(); return; }
     for (int i = 0; i < packCount; ++i) {
         if (!reader.CanRead(12)) { invalid(); return; }
@@ -354,8 +354,8 @@ void ProcessPackageDataResponse(const GamePacket& packet) {
     UIBridge::Instance().ExecuteJS(script);
     
     // 更新UI
-    wchar_t msg[128];
-    swprintf_s(msg, L"背包数据已更新，共 %zu 个物品", itemTotal);
+    wchar_t msg[512];
+    swprintf_s(msg, L"Đã cập nhật túi đồ, tổng %zu vật phẩm", itemTotal);
     UIBridge::Instance().UpdateHelperText(msg);
 }
 

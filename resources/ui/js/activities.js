@@ -7,7 +7,7 @@
         const unresolvedActivityReports = new Set();
 
         window.updateDailyTaskStatus = function(text, isRunning) {
-            const report = !isRunning && typeof text === 'string' && text.match(/^([^：]+)：已发 \d+ 包，失败 \d+ 包/);
+            const report = !isRunning && typeof text === 'string' && text.match(/^([^:]+): Đã gửi \d+ gói, lỗi \d+ gói/);
             if (report && unresolvedActivityReports.delete(report[1])) return;
             if (dailyActivityBatch) {
                 const batch = dailyActivityBatch;
@@ -37,20 +37,20 @@
 
             if (dailyBtn) {
                 dailyBtn.disabled = isRunning;
-                dailyBtn.textContent = isRunning ? '执行中...' : '一键完成';
+                dailyBtn.textContent = isRunning ? 'Đang chạy...' : 'Hoàn thành nhanh';
             }
             if (trialBtn) {
                 trialBtn.disabled = isRunning;
-                trialBtn.textContent = isRunning ? '执行中...' : '一键试炼';
+                trialBtn.textContent = isRunning ? 'Đang chạy...' : 'Thí luyện nhanh';
             }
             if (danceBtn) {
                 danceBtn.disabled = isRunning;
-                danceBtn.textContent = isRunning ? '执行中...' : '一键跳舞';
+                danceBtn.textContent = isRunning ? 'Đang chạy...' : 'Khiêu vũ nhanh';
             }
             var activityBtn = document.getElementById('complete-activity-tasks');
             if (activityBtn) {
                 activityBtn.disabled = isRunning;
-                activityBtn.textContent = isRunning ? '执行中...' : '一键活动';
+                activityBtn.textContent = isRunning ? 'Đang chạy...' : 'Hoạt động nhanh';
             }
         }
 
@@ -70,13 +70,13 @@
             if (document.getElementById('shop-surprise').checked) flags |= 0x80;    // 商城惊喜
 
             if (flags === 0) {
-                window.updateDailyTaskStatus('请至少勾选一项日常活动', false);
-                window.updateHelperText('请至少勾选一项日常活动');
+                window.updateDailyTaskStatus('Vui lòng chọn ít nhất một hoạt động hàng ngày', false);
+                window.updateHelperText('Vui lòng chọn ít nhất một hoạt động hàng ngày');
                 return;
             }
 
-            window.updateDailyTaskStatus('正在执行日常活动，请勿操作...', true);
-            window.updateHelperText('正在执行日常活动，请勿操作...');
+            window.updateDailyTaskStatus('Đang chạy hoạt động hàng ngày, vui lòng không thao tác...', true);
+            window.updateHelperText('Đang chạy hoạt động hàng ngày, vui lòng không thao tác...');
 
             // 发送到C++端
             if (window.chrome && window.chrome.webview) {
@@ -93,46 +93,46 @@
             const step = batch.steps[batch.index];
             if (!step) {
                 dailyActivityBatch = null;
-                renderDailyTaskStatus('已收到 ' + batch.reports.length + ' 项发包回执；结算结果未确认', false);
-                window.updateHelperText(batch.reports.join('；') + '。结算结果未确认。');
+                renderDailyTaskStatus('Đã nhận phản hồi gửi gói của ' + batch.reports.length + ' mục; chưa xác nhận kết quả tổng kết', false);
+                window.updateHelperText(batch.reports.join('; ') + '. Chưa xác nhận kết quả tổng kết.');
                 return;
             }
-            renderDailyTaskStatus('等待 ' + step.label + ' 发包回执（' + (batch.index + 1) + '/' + batch.steps.length + '）…', true);
+            renderDailyTaskStatus('Đang chờ phản hồi gửi gói ' + step.label + ' (' + (batch.index + 1) + '/' + batch.steps.length + ')…', true);
             try {
                 window.chrome.webview.postMessage(step.msg);
             } catch (error) {
                 dailyActivityBatch = null;
-                renderDailyTaskStatus(step.label + ' 请求未能提交，批次已停止', false);
+                renderDailyTaskStatus('Không thể gửi yêu cầu ' + step.label + ', đã dừng đợt thực hiện', false);
                 return;
             }
             batch.timer = setTimeout(function() {
                 if (dailyActivityBatch !== batch) return;
                 unresolvedActivityReports.add(step.reportLabel);
                 dailyActivityBatch = null;
-                renderDailyTaskStatus(step.label + ' 未返回发包回执，未下发剩余活动；请查看日志', false);
+                renderDailyTaskStatus(step.label + ' không có phản hồi gửi gói, đã dừng các hoạt động còn lại; vui lòng xem nhật ký', false);
             }, ACTIVITY_REPORT_TIMEOUT_MS);
         }
 
         window.completeActivityTasks = function() {
             if (window.isDailyTaskRunning) return;
             const options = [
-                { id: 'act-run-competition', label: '障碍赛跑', reportLabel: '障碍赛跑', msg: { type: 'daily_run_competition', times: 3 } },
-                { id: 'act-jinpingfu-wish', label: '金平府祈愿', reportLabel: '金平府祈愿', msg: { type: 'daily_jinpingfu_wish', times: 3, hold_ms: 300 } },
-                { id: 'act-knowledge-garden', label: '知识小天地', reportLabel: '知识小天地', msg: { type: 'daily_knowledge_garden', times: 1, hold_ms: 300 } },
-                { id: 'act-gomoku', label: '五子棋', reportLabel: '场景活动', msg: { type: 'daily_gomoku', times: 1 } }
+                { id: 'act-run-competition', label: 'Chạy vượt chướng ngại', reportLabel: 'Chạy vượt chướng ngại', msg: { type: 'daily_run_competition', times: 3 } },
+                { id: 'act-jinpingfu-wish', label: 'Cầu nguyện Kim Bình Phủ', reportLabel: 'Cầu nguyện Kim Bình Phủ', msg: { type: 'daily_jinpingfu_wish', times: 3, hold_ms: 300 } },
+                { id: 'act-knowledge-garden', label: 'Vườn Tri Thức', reportLabel: 'Vườn Tri Thức', msg: { type: 'daily_knowledge_garden', times: 1, hold_ms: 300 } },
+                { id: 'act-gomoku', label: 'Cờ caro', reportLabel: 'Hoạt động bản đồ', msg: { type: 'daily_gomoku', times: 1 } }
             ];
             const steps = options.filter(step => document.getElementById(step.id).checked);
             if (!steps.length) {
-                window.updateDailyTaskStatus('请至少勾选一项活动', false);
+                window.updateDailyTaskStatus('Vui lòng chọn ít nhất một hoạt động', false);
                 return;
             }
             const unresolved = steps.find(step => unresolvedActivityReports.has(step.reportLabel));
             if (unresolved) {
-                window.updateDailyTaskStatus(unresolved.label + ' 上次的回执尚未返回，请等待回执或重开界面', false);
+                window.updateDailyTaskStatus(unresolved.label + ' chưa nhận được phản hồi lần trước, vui lòng đợi hoặc mở lại giao diện', false);
                 return;
             }
             if (!window.chrome || !window.chrome.webview || !window.chrome.webview.postMessage) {
-                window.updateDailyTaskStatus('当前环境无法提交活动请求', false);
+                window.updateDailyTaskStatus('Môi trường hiện tại không thể gửi yêu cầu hoạt động', false);
                 return;
             }
             dailyActivityBatch = { steps, index: 0, reports: [], timer: null };
@@ -148,25 +148,25 @@
             var trialNames = [];
             if (document.getElementById('daily-fire-wind').checked) {
                 flags |= 0x200;
-                trialNames.push('火风试炼');
+                trialNames.push('Thí luyện Hỏa Phong');
             }
             if (document.getElementById('daily-fire').checked) {
                 flags |= 0x400;
-                trialNames.push('火焰试炼');
+                trialNames.push('Thí luyện Hỏa Diễm');
             }
             if (document.getElementById('daily-storm').checked) {
                 flags |= 0x800;
-                trialNames.push('风暴试炼');
+                trialNames.push('Thí luyện Phong Bạo');
             }
 
             if (flags === 0) {
-                window.updateDailyTaskStatus('请至少勾选一项试炼活动', false);
-                window.updateHelperText('请至少勾选一项试炼活动');
+                window.updateDailyTaskStatus('Vui lòng chọn ít nhất một hoạt động thí luyện', false);
+                window.updateHelperText('Vui lòng chọn ít nhất một hoạt động thí luyện');
                 return;
             }
 
-            window.updateDailyTaskStatus('正在执行 ' + trialNames.join('、') + '...', true);
-            window.updateHelperText('正在执行 ' + trialNames.join('、') + '...');
+            window.updateDailyTaskStatus('Đang thực hiện ' + trialNames.join(', ') + '...', true);
+            window.updateHelperText('Đang thực hiện ' + trialNames.join(', ') + '...');
 
             // 发送到C++端
             if (window.chrome && window.chrome.webview) {
@@ -243,11 +243,11 @@
             var stopBtn = document.getElementById('stop-shuangtai');
 
             if (petSelect) {
-                petSelect.innerHTML = '<option value="">' + petName + '</option>';
+                petSelect.innerHTML = '<option value="">' + escapeHtml(petName == null ? '' : petName) + '</option>';
                 petSelect.disabled = false;
             }
             if (skillSelect) {
-                skillSelect.innerHTML = '<option value="">' + skillName + '</option>';
+                skillSelect.innerHTML = '<option value="">' + escapeHtml(skillName == null ? '' : skillName) + '</option>';
                 skillSelect.disabled = false;
             }
             if (startBtn) {
@@ -304,7 +304,7 @@
             var byName = {};
             for (var i = 0; i < window.huangchengWeijiTaskDefs.length; i++) {
                 var task = window.huangchengWeijiTaskDefs[i];
-                var name = task.taskName || '未分类';
+                var name = task.taskName || 'Chưa phân loại';
                 if (!byName[name]) {
                     byName[name] = { name: name, taskId: task.taskId, items: [] };
                     groups.push(byName[name]);
@@ -397,7 +397,7 @@
                     if (hideCompleted && isCompleted) {
                         continue;
                     }
-                    var statusText = isCompleted ? '已完成' : (isAccepted ? '进行中' : '待执行');
+                    var statusText = isCompleted ? 'Đã xong' : (isAccepted ? 'Đang làm' : 'Chờ làm');
                     var tip = task.subtaskId + ' · ' + (task.sceneName || '') + ' · ' + statusText;
                     html += '<label class="hw-task' + (isCompleted ? ' hw-done' : '') +
                             (isAccepted ? ' hw-accepted' : '') + '" title="' + escapeHtml(tip) + '">' +
@@ -410,13 +410,13 @@
             }
             if (!html) {
                 html = '<div style="font-size: 9.5px; color: var(--color-text-tertiary); padding: 4px;">' +
-                       (active ? '该系列已全部完成' : '正在加载主线任务列表...') + '</div>';
+                       (active ? 'Chuỗi nhiệm vụ này đã hoàn thành' : 'Đang tải danh sách nhiệm vụ chính tuyến...') + '</div>';
             }
             taskEl.innerHTML = html;
 
             if (summaryEl) {
-                summaryEl.textContent = '已完成: ' + completedCount + ' / ' + total +
-                    '，已接: ' + acceptedCount + '，已勾选: ' + selectedCount;
+                summaryEl.textContent = 'Đã xong: ' + completedCount + ' / ' + total +
+                    ', đã nhận: ' + acceptedCount + ', đã chọn: ' + selectedCount;
             }
             updateHuangchengWeijiButtons();
         }
@@ -426,7 +426,7 @@
             var startBtn = document.getElementById('start-huangcheng-weiji');
             if (startBtn) {
                 startBtn.disabled = state.isRunning || countMapValues(state.selectedMap) === 0;
-                startBtn.textContent = state.isRunning ? '执行中...' : '完成所选';
+                startBtn.textContent = state.isRunning ? 'Đang chạy...' : 'Làm mục đã chọn';
             }
             var stopBtn = document.getElementById('stop-huangcheng-weiji');
             if (stopBtn) {
@@ -566,12 +566,12 @@
             selectedIds.sort(function(a, b) { return a - b; });
 
             if (selectedIds.length === 0) {
-                window.updateHelperText('请先勾选要完成的子任务');
+                window.updateHelperText('Vui lòng chọn nhiệm vụ con cần làm');
                 return;
             }
 
-            window.updateHuangchengWeijiStatus('正在同步主线任务进度...', true);
-            window.updateHelperText('正在同步主线任务进度...');
+            window.updateHuangchengWeijiStatus('Đang đồng bộ tiến độ nhiệm vụ chính tuyến...', true);
+            window.updateHelperText('Đang đồng bộ tiến độ nhiệm vụ chính tuyến...');
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
@@ -583,8 +583,8 @@
         };
 
         window.stopHuangchengWeijiTask = function() {
-            window.updateHuangchengWeijiStatus('正在停止主线任务...', true);
-            window.updateHelperText('正在停止主线任务...');
+            window.updateHuangchengWeijiStatus('Đang dừng nhiệm vụ chính tuyến...', true);
+            window.updateHelperText('Đang dừng nhiệm vụ chính tuyến...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'stop_huangcheng_weiji_task'
@@ -604,19 +604,19 @@
             var stopBtn = document.getElementById('stop-task-zone');
             if (startBtn) {
                 startBtn.disabled = isRunning;
-                startBtn.textContent = isRunning ? '执行中...' : '开始';
+                startBtn.textContent = isRunning ? 'Đang chạy...' : 'Bắt đầu';
             }
             if (stopBtn) {
                 stopBtn.disabled = !isRunning;
-                stopBtn.textContent = '停止';
+                stopBtn.textContent = 'Dừng';
             }
         };
 
         window.startTaskZone = function() {
             if (window.isTaskZoneRunning) return;
 
-            window.updateTaskZoneStatus('正在执行任务区，请勿操作...', true);
-            window.updateHelperText('正在执行任务区，请勿操作...');
+            window.updateTaskZoneStatus('Đang chạy Khu Nhiệm Vụ, vui lòng không thao tác...', true);
+            window.updateHelperText('Đang chạy Khu Nhiệm Vụ, vui lòng không thao tác...');
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
@@ -628,7 +628,7 @@
         window.stopTaskZone = function() {
             if (!window.isTaskZoneRunning) return;
 
-            window.updateHelperText('正在停止任务区...');
+            window.updateHelperText('Đang dừng Khu Nhiệm Vụ...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'stop_task_zone'
@@ -677,7 +677,7 @@
                 return;
             }
 
-            countEl.textContent = '剩 ' + n;
+            countEl.textContent = 'Còn ' + n;
             if (n <= 0) {
                 countEl.className = 'act-item-count act-count-zero';
                 rowEl.classList.add('act-disabled');
@@ -699,7 +699,7 @@
 
         // 请求刷新各活动剩余次数（C++ 侧逐个查询活动信息后回填）
         window.refreshActivityCounts = function() {
-            window.updateHelperText('正在获取活动剩余次数...');
+            window.updateHelperText('Đang tải số lượt còn lại của hoạt động...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
                     action: 'refresh_activity_counts'
@@ -718,13 +718,13 @@
             });
 
             if (picked.length === 0) {
-                window.updateHelperText('请至少勾选一个活动');
+                window.updateHelperText('Vui lòng chọn ít nhất một hoạt động');
                 return;
             }
 
             if (!(window.chrome && window.chrome.webview)) return;
 
-            window.updateHelperText('开始执行 ' + picked.length + ' 个活动（顺序执行，直到次数用完）...');
+            window.updateHelperText('Bắt đầu chạy ' + picked.length + ' hoạt động (lần lượt đến khi hết lượt)...');
             window.chrome.webview.postMessage(JSON.stringify({
                 action: 'one_key_latest_batch',
                 activity_ids: picked
@@ -733,7 +733,7 @@
 
         // 停止最新活动一键执行
         window.stopSelectedActivities = function() {
-            window.updateHelperText('正在停止最新活动...');
+            window.updateHelperText('Đang dừng hoạt động mới nhất...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
                     action: 'stop_latest_activities'
@@ -847,7 +847,7 @@
             if (window.isDailyTaskRunning) return;
 
             if (!document.getElementById('daily-dance').checked) {
-                window.updateDailyTaskStatus('请勾选自动跳舞', false);
+                window.updateDailyTaskStatus('Vui lòng tích chọn Tự động khiêu vũ', false);
                 return;
             }
 
@@ -858,8 +858,8 @@
                 el.textContent = '0';
             }
 
-            window.updateDailyTaskStatus('正在执行跳舞大赛...', true);
-            window.updateHelperText('正在执行跳舞大赛...');
+            window.updateDailyTaskStatus('Đang chạy Cuộc Thi Khiêu Vũ...', true);
+            window.updateHelperText('Đang chạy Cuộc Thi Khiêu Vũ...');
 
             // 发送到C++端
             if (window.chrome && window.chrome.webview) {
@@ -900,11 +900,11 @@
             }
 
             if (flags === 0) {
-                window.updateHelperText('请至少勾选一项采集物品');
+                window.updateHelperText('Vui lòng chọn ít nhất một vật phẩm cần thu thập');
                 return;
             }
 
-            window.updateHelperText('开始一键采集...');
+            window.updateHelperText('Đang bắt đầu thu thập nhanh...');
 
             // 发送到C++端
             if (window.chrome && window.chrome.webview) {
@@ -921,10 +921,10 @@
             var count = window.danceGameData.completedCount;
 
             if (count >= window.danceGameData.maxCount) {
-                window.updateDailyTaskStatus('跳舞大赛已完成全部3次', false);
-                window.updateHelperText('跳舞大赛已完成全部3次');
+                window.updateDailyTaskStatus('Cuộc Thi Khiêu Vũ đã hoàn thành đủ 3 lượt', false);
+                window.updateHelperText('Cuộc Thi Khiêu Vũ đã hoàn thành đủ 3 lượt');
             } else {
-                window.updateDailyTaskStatus('跳舞完成，已完成 ' + count + '/3 次', false);
-                window.updateHelperText('跳舞完成，已完成 ' + count + '/3 次');
+                window.updateDailyTaskStatus('Khiêu vũ hoàn tất, đã xong ' + count + '/3 lượt', false);
+                window.updateHelperText('Khiêu vũ hoàn tất, đã xong ' + count + '/3 lượt');
             }
         };

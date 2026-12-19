@@ -273,9 +273,9 @@ static void HeavenFuruiThreadProc(int session) {
     // 0 正常走完；1 活动未开放；2 铜钱不足；3 当日上限；4 不在活动时间；5 用户停止
     int stopReason = 0;
     ULONGLONG lastOpenTick = 0;
-    wchar_t msg[256];
+    wchar_t msg[512];
 
-    swprintf_s(msg, L"福瑞宝箱：开始查找宝箱（目标 %d 个）...", maxBoxes);
+    swprintf_s(msg, L"Rương Phúc Thụy: Bắt đầu tìm rương (mục tiêu %d rương)...", maxBoxes);
     UIBridge::Instance().UpdateHelperText(msg);
 
     for (int mapId : HEAVEN_FURUI_MAPS) {
@@ -322,7 +322,7 @@ static void HeavenFuruiThreadProc(int session) {
         boxIds = SnapshotHeavenFuruiBoxIds();
         if (boxIds.empty()) continue;
 
-        swprintf_s(msg, L"福瑞宝箱：地图 [%s] 发现 %d 个宝箱，开始开箱",
+        swprintf_s(msg, L"Rương Phúc Thụy: Bản đồ [%s] phát hiện %d rương, bắt đầu mở",
                    GetMapName(mapId).c_str(), static_cast<int>(boxIds.size()));
         UIBridge::Instance().UpdateHelperText(msg);
 
@@ -388,7 +388,7 @@ static void HeavenFuruiThreadProc(int session) {
 
             const int rewardResult = HeavenFuruiLastResult(HeavenFurui::OP_PICK_REWARD);
             if (rewardResult != 0 && rewardResult != -1) {
-                swprintf_s(msg, L"福瑞宝箱：领奖失败（result=%d），继续开下一个", rewardResult);
+                swprintf_s(msg, L"Rương Phúc Thụy: Nhận thưởng thất bại (result=%d), tiếp tục mở rương kế", rewardResult);
                 UIBridge::Instance().UpdateHelperText(msg);
             }
         }
@@ -398,22 +398,22 @@ static void HeavenFuruiThreadProc(int session) {
 
     switch (stopReason) {
         case 1:
-            UIBridge::Instance().UpdateHelperText(L"福瑞宝箱：活动未开放（11:00-13:00 / 17:00-19:00），已停止");
+            UIBridge::Instance().UpdateHelperText(L"Rương Phúc Thụy: Hoạt động chưa mở (11:00-13:00 / 17:00-19:00), đã dừng");
             break;
         case 2:
-            swprintf_s(msg, L"福瑞宝箱：铜钱不足，已停止（本轮成功开箱 %d 个）", openedBoxes);
+            swprintf_s(msg, L"Rương Phúc Thụy: Không đủ Tiền đồng, đã dừng (đã mở %d rương)", openedBoxes);
             UIBridge::Instance().UpdateHelperText(msg);
             break;
         case 3:
-            UIBridge::Instance().UpdateHelperText(L"福瑞宝箱：今日开箱次数已达上限，已停止");
+            UIBridge::Instance().UpdateHelperText(L"Rương Phúc Thụy: Đã đạt giới hạn mở rương hôm nay, đã dừng");
             break;
         case 4:
-            UIBridge::Instance().UpdateHelperText(L"福瑞宝箱：不在活动时间内，已停止");
+            UIBridge::Instance().UpdateHelperText(L"Rương Phúc Thụy: Ngoài giờ hoạt động, đã dừng");
             break;
         case 5:
             break;  // 用户自己点的停止，界面已经给过提示，这里不覆盖
         default:
-            swprintf_s(msg, L"福瑞宝箱：已完成！本轮成功开箱 %d 个", openedBoxes);
+            swprintf_s(msg, L"Rương Phúc Thụy: Hoàn tất! Đã mở thành công %d rương", openedBoxes);
             UIBridge::Instance().UpdateHelperText(msg);
             break;
     }

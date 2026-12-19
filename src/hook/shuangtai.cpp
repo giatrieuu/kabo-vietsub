@@ -80,26 +80,26 @@ ShuangTaiAutoBattle::ShuangTaiAutoBattle()
 bool ShuangTaiAutoBattle::Start(bool blockBattle) {
     std::lock_guard<std::mutex> lock(g_shuangTaiMutex);
     if (m_running) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级已在运行中");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc đang chạy");
         return false;
     }
     
     // 检查妖怪背包数据
     const size_t monsterCount = SnapshotMonsterData().monsters.size();
     if (monsterCount == 0) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级：请先点击查询按钮");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Vui lòng bấm nút Tra cứu trước");
         return false;
     }
     
     // 检查妖怪数量（至少需要2只）
     if (monsterCount < 2) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级：需要至少2只妖怪");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Cần ít nhất 2 Yêu quái");
         return false;
     }
     
     // 初始化宠物数据
     if (!InitializePetData()) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级：无法获取主宠技能");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Không thể lấy kỹ năng pet chính");
         return false;
     }
     
@@ -111,8 +111,8 @@ bool ShuangTaiAutoBattle::Start(bool blockBattle) {
     m_roundActionPending = false;
     m_running = true;
     
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：开始运行，共 " + 
-        std::to_wstring(monsterCount) + L" 只妖怪...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Bắt đầu chạy, tổng " + 
+        std::to_wstring(monsterCount) + L" Yêu quái...");
     
     // 开始流程：发送初始化封包
     SendInitPacket();
@@ -126,7 +126,7 @@ void ShuangTaiAutoBattle::RequestStop() {
     
     // 设置请求停止标志，等待当前轮次完成后再停止
     m_stopRequested = true;
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：将在本轮完成后停止...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Sẽ dừng sau khi xong lượt này...");
 }
 
 bool ShuangTaiAutoBattle::InitializePetData() {
@@ -195,7 +195,7 @@ void ShuangTaiAutoBattle::SendInitPacket() {
     if (!m_running) return;
     
     UpdateState(ShuangTaiState::INITIALIZING);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：发送初始化封包...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đang gửi gói khởi tạo...");
     
     auto packet = PacketBuilder()
         .SetOpcode(ShuangTai::INIT_SEND)
@@ -228,7 +228,7 @@ void ShuangTaiAutoBattle::SendJumpLayerPacket() {
     if (!m_running) return;
     
     UpdateState(ShuangTaiState::JUMPING_LAYER);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：跳层到第一层...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đang nhảy đến tầng 1...");
     
     auto packet = PacketBuilder()
         .SetOpcode(ShuangTai::JUMP_LAYER_SEND)
@@ -260,7 +260,7 @@ void ShuangTaiAutoBattle::SendEnterBattlePacket() {
     if (!m_running) return;
     
     UpdateState(ShuangTaiState::ENTERING_BATTLE);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：进入战斗...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đang vào trận...");
     
     auto packet = PacketBuilder()
         .SetOpcode(ShuangTai::ENTER_BATTLE_SEND)
@@ -287,7 +287,7 @@ void ShuangTaiAutoBattle::SendSwitchPetPacket() {
     UpdateState(ShuangTaiState::SWITCHING_PETS);
     
     uint32_t uniqueId = m_petIds[m_petIndex];
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：切换宠物 " + 
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đổi pet " + 
         std::to_wstring(m_petIndex + 1) + L"/" + std::to_wstring(m_petIds.size()) + L"...");
     
     auto packet = PacketBuilder()
@@ -305,7 +305,7 @@ void ShuangTaiAutoBattle::SendSkillAttackPacket() {
     if (!m_running) return;
     
     UpdateState(ShuangTaiState::ATTACKING);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：主宠攻击 " + 
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Pet chính tấn công " + 
         std::to_wstring(m_attackRound + 1) + L"/" + std::to_wstring(m_maxAttackCount.load()) + L"...");
 
     int targetSid = 0;
@@ -334,11 +334,11 @@ void ShuangTaiAutoBattle::SendBattleEndPacket() {
     if (!m_running) return;
     
     UpdateState(ShuangTaiState::ENDING_BATTLE);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：发送战斗结束封包...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đang gửi gói kết thúc trận...");
     
     // AS3 clears a normal battle with OP_GATEWAY_BATTLE_END (1186323).
     if (!SendNormalBattleEndPacket()) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级：战斗结束确认发送失败");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Gửi xác nhận kết thúc trận thất bại");
     }
     
     // 战斗结束响应由 OnBattleEndResponse 处理
@@ -364,8 +364,8 @@ void ShuangTaiAutoBattle::StartNewRound() {
     // 注意：petIndex 会在 OnBattleStartResponse 中初始化
     m_attackRound = 0;
     
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：开始第 " + 
-        std::to_wstring(m_totalRounds + 1) + L" 轮...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Bắt đầu lượt " + 
+        std::to_wstring(m_totalRounds + 1) + L"...");
     
     // 发送初始化封包开始新一轮
     SendInitPacket();
@@ -379,7 +379,7 @@ void ShuangTaiAutoBattle::OnBattleStartResponse(const GamePacket& packet) {
     if (!m_running) return;
 
     UpdateState(ShuangTaiState::IN_BATTLE);
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：战斗开始，等待回合开始...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Bắt đầu chiến đấu, đang chờ lượt đánh...");
 
     // m_petIds 包含第2只到最后一只（主宠）
     // 第一只妖怪已自动出战，从 m_petIds[0]（第2只）开始切换
@@ -472,8 +472,8 @@ void ShuangTaiAutoBattle::OnBattleEndResponse(const GamePacket& packet) {
     m_roundActionPending = false;
 
     m_totalRounds++;
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：第 " + 
-        std::to_wstring(m_totalRounds) + L" 轮完成");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Lượt " + 
+        std::to_wstring(m_totalRounds) + L" hoàn tất");
     
     // 检查是否请求停止
     if (m_stopRequested) {
@@ -484,13 +484,13 @@ void ShuangTaiAutoBattle::OnBattleEndResponse(const GamePacket& packet) {
         m_blockBattle = false;
         UpdateState(ShuangTaiState::STOPPED);
         m_running = false;
-        UIBridge::Instance().UpdateHelperText(L"双台谷刷级：已完成 " + 
-            std::to_wstring(m_totalRounds) + L" 轮，已停止");
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đã xong " + 
+            std::to_wstring(m_totalRounds) + L" lượt, đã dừng");
         return;
     }
     
-    UIBridge::Instance().UpdateHelperText(L"双台谷刷级：第 " + 
-        std::to_wstring(m_totalRounds) + L" 轮完成，准备下一轮...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Lượt " + 
+        std::to_wstring(m_totalRounds) + L" hoàn tất, chuẩn bị lượt tiếp...");
     
     // 延迟后开始新一轮
     struct DelayedData { ShuangTaiAutoBattle* self; unsigned long long generation; };
@@ -525,7 +525,7 @@ void StopShuangTai() {
 std::atomic<bool> g_shuangtaiWaitingForMonsterData{false};
 
 BOOL QueryShuangTaiMonsters() {
-    UIBridge::Instance().UpdateHelperText(L"双台谷：正在查询妖怪数据...");
+    UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Đang tra cứu dữ liệu Yêu quái...");
     
     // 每次都重新查询，确保获取最新的妖怪背包数据
     // 设置标志，等待响应后更新UI
@@ -542,7 +542,7 @@ void UpdateShuangTaiUIFromMonsterData() {
     const MonsterData snapshot = SnapshotMonsterData();
     size_t petCount = snapshot.monsters.size();
     if (petCount < 2) {
-        UIBridge::Instance().UpdateHelperText(L"双台谷：需要至少2只妖怪，当前只有 " + std::to_wstring(petCount) + L" 只");
+        UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Cần ít nhất 2 Yêu quái, hiện chỉ có " + std::to_wstring(petCount) + L" con");
         return;
     }
     
@@ -552,7 +552,7 @@ void UpdateShuangTaiUIFromMonsterData() {
     
     // 获取最高威力技能名称
     uint32_t bestSkillId = GetHighestPowerSkillId(mainPet.id);
-    std::wstring skillName = L"未知技能";
+    std::wstring skillName = L"Kỹ năng không rõ";
     for (const auto& skill : mainPet.skills) {
         if (static_cast<uint32_t>(skill.id) == bestSkillId) {
             skillName = skill.name;
@@ -568,7 +568,7 @@ void UpdateShuangTaiUIFromMonsterData() {
         UIBridge::Instance().ExecuteJS(jsScript);
     }
     
-    UIBridge::Instance().UpdateHelperText(L"双台谷：已读取 " + std::to_wstring(petCount) + L" 只妖怪，主宠: " + petName);
+    UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Đã đọc " + std::to_wstring(petCount) + L" Yêu quái, pet chính: " + petName);
 }
 
 // ========== 响应处理函数（注册到 ResponseDispatcher）==========

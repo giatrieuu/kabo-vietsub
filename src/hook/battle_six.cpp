@@ -62,7 +62,7 @@ void ScheduleBattleSixRecoveryViaCombatInfo(DWORD delayMs) {
         };
         if (!stillCurrent() || !ManagedThread::SleepCancellable(context->delayMs) ||
             !stillCurrent()) return 0;
-        UIBridge::Instance().UpdateHelperText(L"万妖盛会：重新查询并继续匹配...");
+        UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đang tra cứu lại và tiếp tục ghép trận...");
         SendBattleSixCombatInfoPacket();
         return 0;
     }, timer, 0, nullptr, L"battlesix_recovery");
@@ -194,7 +194,7 @@ void BattleSixAutoBattle::StartBattle() {
     g_battleSixSettlementKnown = false;
     g_battleSixSettlementFlags = 0;
     g_battleSixSwitchTargetId = -1;
-    UIBridge::Instance().UpdateHelperText(L"战斗开始");
+    UIBridge::Instance().UpdateHelperText(L"Trận đấu bắt đầu");
 }
 
 void BattleSixAutoBattle::EndBattle() {
@@ -209,7 +209,7 @@ void BattleSixAutoBattle::EndBattle() {
     g_battleSixSettlementFlags = 0;
     g_battleSixBattleSession.fetch_add(1);
     g_battleSixSwitchTargetId = -1;
-    UIBridge::Instance().UpdateHelperText(L"战斗结束");
+    UIBridge::Instance().UpdateHelperText(L"Trận đấu kết thúc");
 }
 
 void BattleSixAutoBattle::UpdateMySpiritHP(int spiritSid, int hp) {
@@ -725,7 +725,7 @@ BOOL SendBattleSixMatchPacket() {
         BATTLESIX_FLOW_MATCHING,
         token,
         true,
-        L"万妖盛会：匹配超时，取消后重试...");
+        L"Vạn Yêu Thịnh Hội: Hết thời gian ghép trận, đang hủy để thử lại...");
 
     const BOOL sent = SendBattleSixMatchPacketOnce();
     StartBattleSixMatchRetryLoop(token);
@@ -793,8 +793,8 @@ void ProcessBattleSixMatchResponse(const GamePacket& packet) {
             g_battleSixMatching = false;
         ResetBattleSixFlowState();
 
-        wchar_t msg[256];
-        swprintf_s(msg, L"万妖盛会：匹配失败，错误码 %u", packet.params);
+        wchar_t msg[512];
+        swprintf_s(msg, L"Vạn Yêu Thịnh Hội: Ghép trận thất bại, mã lỗi %u", packet.params);
         UIBridge::Instance().UpdateHelperText(msg);
         if (g_battleSixAuto.IsAutoMatching()) {
             ScheduleBattleSixRecoveryViaCombatInfo(1500);
@@ -806,7 +806,7 @@ void ProcessBattleSixMatchResponse(const GamePacket& packet) {
     if (packet.body.empty()) {
             g_battleSixMatching = true;
         AdvanceBattleSixFlowStage(BATTLESIX_FLOW_MATCHING);
-        UIBridge::Instance().UpdateHelperText(L"万妖盛会：正在匹配");
+        UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đang ghép trận");
         return;
     }
     if (packet.body.size() < sizeof(int32_t)) {
@@ -819,15 +819,15 @@ void ProcessBattleSixMatchResponse(const GamePacket& packet) {
     g_battleSixMatching = false;
     const unsigned long long token = AdvanceBattleSixFlowStage(BATTLESIX_FLOW_WAITING_BATTLE_START);
 
-    wchar_t msg[256];
-    swprintf_s(msg, L"万妖盛会：匹配成功，对手ID: %d", opponentId);
+    wchar_t msg[512];
+    swprintf_s(msg, L"Vạn Yêu Thịnh Hội: Ghép trận thành công, ID đối thủ: %d", opponentId);
     UIBridge::Instance().UpdateHelperText(msg);
     ArmBattleSixFlowWatchdog(
         60000,
         BATTLESIX_FLOW_WAITING_BATTLE_START,
         token,
         false,
-        L"万妖盛会：匹配成功但未正常进入战斗，准备重试...");
+        L"Vạn Yêu Thịnh Hội: Đã ghép trận nhưng không vào chiến đấu, chuẩn bị thử lại...");
 
     struct ReqStartThreadData { unsigned long long token; };
     auto* reqStartData = new ReqStartThreadData{token};
@@ -846,12 +846,12 @@ void ProcessBattleSixMatchResponse(const GamePacket& packet) {
 void ProcessBattleSixCancelMatchResponse(const GamePacket& packet) {
     if (packet.params != 0) {
         UIBridge::Instance().UpdateHelperText(
-            L"万妖盛会：取消匹配失败，错误码 " + std::to_wstring(packet.params));
+            L"Vạn Yêu Thịnh Hội: Hủy ghép trận thất bại, mã lỗi " + std::to_wstring(packet.params));
         return;
     }
     g_battleSixMatching = false;
     ResetBattleSixFlowState();
-    UIBridge::Instance().UpdateHelperText(L"万妖盛会：已取消匹配");
+    UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đã hủy ghép trận");
 }
 
 void ProcessBattleSixPrepareCombatResponse(const GamePacket& packet) {
@@ -864,17 +864,17 @@ void ProcessBattleSixPrepareCombatResponse(const GamePacket& packet) {
     const int prepareValue = reader.I32();
     const unsigned long long token = AdvanceBattleSixFlowStage(BATTLESIX_FLOW_PREPARING_COMBAT);
     UIBridge::Instance().UpdateHelperText(
-        L"万妖盛会：准备战斗（" + std::to_wstring(prepareCode) +
-        L"," + std::to_wstring(prepareValue) + L"）");
+        L"Vạn Yêu Thịnh Hội: Chuẩn bị chiến đấu (" + std::to_wstring(prepareCode) +
+        L", " + std::to_wstring(prepareValue) + L")");
     ArmBattleSixFlowWatchdog(
         60000,
         BATTLESIX_FLOW_PREPARING_COMBAT,
         token,
         false,
-        L"万妖盛会：准备战斗超时，重新匹配...");
+        L"Vạn Yêu Thịnh Hội: Hết thời gian chuẩn bị chiến đấu, đang ghép lại...");
 }
 void ProcessBattleSixOtherEscapedResponse(const GamePacket& packet) {
-    UIBridge::Instance().UpdateHelperText(L"万妖盛会：对手已逃跑，本场判定胜利");
+    UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đối thủ đã bỏ chạy, xử thắng trận này");
     if (g_battleSixAuto.IsInBattle()) {
         ProcessBattleSixBattleEndResponse(packet);
     } else {
@@ -889,18 +889,18 @@ void ProcessBattleSixCombatOverResponse(const GamePacket& packet) {
         size_t offset = 0;
         ByteReader reader(packet.body, offset);
         const int userId = reader.I32();
-        reason = L"，关联玩家 " + std::to_wstring(userId);
+        reason = L", người chơi liên quan " + std::to_wstring(userId);
     }
     g_battleSixMatching = false;
     g_battleSixAuto.EndBattle();
     g_battleSixAuto.SetAutoMatching(false);
     ResetBattleSixFlowState();
     UIBridge::Instance().UpdateHelperText(
-        L"万妖盛会：比赛被服务端终止（原因 " + std::to_wstring(packet.params) + L"）" + reason);
+        L"Vạn Yêu Thịnh Hội: Trận đấu bị máy chủ dừng (nguyên nhân " + std::to_wstring(packet.params) + L")" + reason);
 }
 void ProcessBattleSixSelfBanSpiritResponse(const GamePacket& packet) {
     if (packet.params != 0 || packet.body.size() < sizeof(int32_t)) {
-        UIBridge::Instance().UpdateHelperText(L"万妖盛会：读取禁用妖怪列表失败");
+        UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đọc danh sách Yêu quái bị cấm thất bại");
         return;
     }
     size_t offset = 0;
@@ -909,7 +909,7 @@ void ProcessBattleSixSelfBanSpiritResponse(const GamePacket& packet) {
     if (count < 0 || count > 128 || packet.body.size() < sizeof(int32_t) * (1u + static_cast<size_t>(count))) {
         return;
     }
-    std::wstring message = L"万妖盛会：阵容包含禁用妖怪";
+    std::wstring message = L"Vạn Yêu Thịnh Hội: Đội hình có Yêu quái bị cấm";
     for (int i = 0; i < count; ++i) {
         const int spiritId = reader.I32();
         message += (i == 0 ? L" " : L"," ) + std::to_wstring(spiritId);
@@ -918,20 +918,20 @@ void ProcessBattleSixSelfBanSpiritResponse(const GamePacket& packet) {
 }
 void ProcessBattleSixFinishFirstSpiritResponse(const GamePacket& packet) {
     (void)packet;
-    UIBridge::Instance().UpdateHelperText(L"万妖盛会：首发妖怪设置完成");
+    UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đã thiết lập Yêu quái xuất trận đầu");
 }
 
 void ProcessBattleSixReqStartResponse(const GamePacket& packet) {
     (void)packet;
     // 请求开始战斗的响应处理
-    UIBridge::Instance().UpdateHelperText(L"万妖盛会：已请求开始战斗");
+    UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Đã yêu cầu bắt đầu chiến đấu");
 }
 
 void ProcessBattleSixCombatInfoResponse(const GamePacket& packet) {
     // AS3: [winStreak, teamNum, curNum, firstSpiritId, monsterNum,
     //       (position, id, spiritId, level) * monsterNum].
     if (packet.body.size() < sizeof(int32_t) * 5) {
-        UIBridge::Instance().UpdateHelperText(L"万妖盛会：战斗信息响应不完整");
+        UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Phản hồi thông tin chiến đấu không đầy đủ");
         return;
     }
 
@@ -944,7 +944,7 @@ void ProcessBattleSixCombatInfoResponse(const GamePacket& packet) {
     const int monsterCount = reader.I32();
     if (monsterCount < 0 || monsterCount > 128 ||
         packet.body.size() < offset + sizeof(int32_t) * 4u * static_cast<size_t>(monsterCount)) {
-        UIBridge::Instance().UpdateHelperText(L"万妖盛会：战斗信息阵容数据无效");
+        UIBridge::Instance().UpdateHelperText(L"Vạn Yêu Thịnh Hội: Dữ liệu đội hình chiến đấu không hợp lệ");
         return;
     }
 
@@ -957,8 +957,8 @@ void ProcessBattleSixCombatInfoResponse(const GamePacket& packet) {
     (void)firstSpiritId;
 
     UIBridge::Instance().UpdateHelperText(
-        L"万妖盛会：已打开界面，连胜" + std::to_wstring(winStreak) +
-        L"，阵容" + std::to_wstring(monsterCount) + L"只");
+        L"Vạn Yêu Thịnh Hội: Đã mở giao diện, chuỗi thắng " + std::to_wstring(winStreak) +
+        L", đội hình " + std::to_wstring(monsterCount) + L" con");
 
     if (g_battleSixAuto.IsAutoMatching() &&
         !g_battleSixAuto.IsInBattle() &&
@@ -1059,11 +1059,11 @@ void ProcessBattleSixBattleEndResponse(const GamePacket& packet) {
     
     // 只有万妖盛会自动匹配模式才显示特定提示
     if (wasAutoMatching) {
-        wchar_t msg[256];
+        wchar_t msg[512];
         if (isWin) {
-            swprintf_s(msg, L"万妖盛会：战斗胜利");
+            swprintf_s(msg, L"Vạn Yêu Thịnh Hội: Chiến thắng");
         } else {
-            swprintf_s(msg, L"万妖盛会：战斗失败，所有精灵已阵亡");
+            swprintf_s(msg, L"Vạn Yêu Thịnh Hội: Thất bại, toàn bộ Yêu quái đã tử trận");
         }
         UIBridge::Instance().UpdateHelperText(msg);
     }
@@ -1086,8 +1086,8 @@ void ProcessBattleSixBattleEndResponse(const GamePacket& packet) {
         int wins = g_battleSixAuto.GetWinCount();
         int loses = g_battleSixAuto.GetLoseCount();
         
-        wchar_t continueMsg[256];
-        swprintf_s(continueMsg, L"万妖盛会：剩余%d次 (胜%d 负%d)", remaining, wins, loses);
+        wchar_t continueMsg[512];
+        swprintf_s(continueMsg, L"Vạn Yêu Thịnh Hội: Còn %d trận (Thắng %d, Thua %d)", remaining, wins, loses);
         UIBridge::Instance().UpdateHelperText(continueMsg);
         
         if (remaining > 0) {
@@ -1116,8 +1116,8 @@ void ProcessBattleSixBattleEndResponse(const GamePacket& packet) {
             }
         } else {
             // 所有匹配完成，显示总结
-            wchar_t summaryMsg[256];
-            swprintf_s(summaryMsg, L"万妖盛会：完成%d次匹配 (胜%d 负%d)", total, wins, loses);
+            wchar_t summaryMsg[512];
+            swprintf_s(summaryMsg, L"Vạn Yêu Thịnh Hội: Hoàn tất %d trận ghép (Thắng %d, Thua %d)", total, wins, loses);
             UIBridge::Instance().UpdateHelperText(summaryMsg);
             g_battleSixAuto.SetAutoMatching(false);
         }

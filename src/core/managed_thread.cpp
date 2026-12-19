@@ -81,7 +81,7 @@ bool ManagedThread::Start(const std::wstring& name, std::function<void()> body) 
                 try {
                     body();
                 } catch (...) {
-                    OutputDebugStringW(L"ManagedThread: 线程体抛出异常 name=");
+                    OutputDebugStringW(L"ManagedThread: Luồng phát sinh ngoại lệ name=");
                     OutputDebugStringW(state->name.c_str());
                     OutputDebugStringW(L"\n");
                 }

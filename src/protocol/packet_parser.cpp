@@ -510,6 +510,33 @@ static void ParseBufInfoXml(const std::string& xml) {
     }
 }
 
+static std::wstring TranslateLoadedElemName(const std::wstring& name) {
+    static const std::unordered_map<std::wstring, const wchar_t*> kElemMap = {
+        {L"金", L"Kim"}, {L"木", L"Mộc"}, {L"水", L"Thủy"}, {L"火", L"Hỏa"}, {L"土", L"Thổ"},
+        {L"妖", L"Yêu"}, {L"魔", L"Ma"}, {L"毒", L"Độc"}, {L"圣", L"Thánh"}, {L"翼", L"Dực"},
+        {L"雷", L"Lôi"}, {L"幻", L"Ảo"}, {L"怪", L"Quái"}, {L"风", L"Phong"}, {L"灵", L"Linh"},
+        {L"特殊", L"Đặc biệt"}, {L"无", L"Không"}, {L"冰", L"Băng"}, {L"机械", L"Cơ giới"},
+        {L"火风", L"Hỏa Phong"}, {L"木灵", L"Mộc Linh"}, {L"土幻", L"Thổ Ảo"},
+        {L"水妖", L"Thủy Yêu"}, {L"音", L"Âm"}, {L"金怪", L"Kim Quái"}
+    };
+    const auto it = kElemMap.find(name);
+    return it != kElemMap.end() ? std::wstring(it->second) : name;
+}
+
+static std::wstring TranslateLoadedGeniusName(const std::wstring& name) {
+    static const std::unordered_map<std::wstring, const wchar_t*> kGeniusMap = {
+        {L"孤僻", L"Cô độc"}, {L"勇敢", L"Dũng cảm"}, {L"固执", L"Cố chấp"}, {L"调皮", L"Nghịch ngợm"},
+        {L"大胆", L"Táo bạo"}, {L"悠闲", L"Nhàn nhã"}, {L"淘气", L"Tinh nghịch"}, {L"无虑", L"Vô tư"},
+        {L"胆小", L"Nhút nhát"}, {L"急躁", L"Nóng nảy"}, {L"开朗", L"Vui vẻ"}, {L"天真", L"Ngây thơ"},
+        {L"保守", L"Bảo thủ"}, {L"稳重", L"Điềm tĩnh"}, {L"冷静", L"Bình tĩnh"}, {L"马虎", L"Cẩu thả"},
+        {L"沉着", L"Trầm tĩnh"}, {L"狂妄", L"Ngạo mạn"}, {L"慎重", L"Thận trọng"}, {L"温顺", L"Hiền lành"},
+        {L"认真", L"Nghiêm túc"}, {L"实干", L"Thực tế"}, {L"平静", L"Yên bình"}, {L"坦率", L"Thẳng thắn"},
+        {L"浮躁", L"Bốc đồng"}
+    };
+    const auto it = kGeniusMap.find(name);
+    return it != kGeniusMap.end() ? std::wstring(it->second) : name;
+}
+
 // 解析系别和性格数据 (monsternature.xml)
 static void ParseMonsterNatureXml(const std::string& xml) {
     std::lock_guard<std::mutex> lock(g_dataMapsMutex);
@@ -519,13 +546,16 @@ static void ParseMonsterNatureXml(const std::string& xml) {
     std::string elemSection;
     if (FindSectionByType(xml, "1", elemSection)) {
         ParseNamedItemsSection(elemSection, g_elemNames, 0);
+        for (auto& entry : g_elemNames) {
+            entry.second = TranslateLoadedElemName(entry.second);
+        }
     }
 
     if (g_elemNames.empty()) {
         static const wchar_t* defaultElems[] = {
-            L"金", L"木", L"水", L"火", L"土", L"妖", L"魔", L"毒", L"圣",
-            L"翼", L"雷", L"幻", L"怪", L"风", L"灵", L"特殊", L"无", L"冰",
-            L"机械", L"火风", L"木灵", L"土幻", L"水妖", L"音", L"金怪"
+            L"Kim", L"Mộc", L"Thủy", L"Hỏa", L"Thổ", L"Yêu", L"Ma", L"Độc", L"Thánh",
+            L"Dực", L"Lôi", L"Ảo", L"Quái", L"Phong", L"Linh", L"Đặc biệt", L"Không", L"Băng",
+            L"Cơ giới", L"Hỏa Phong", L"Mộc Linh", L"Thổ Ảo", L"Thủy Yêu", L"Âm", L"Kim Quái"
         };
         for (int i = 0; i < 25; i++) {
             g_elemNames[i] = defaultElems[i];
@@ -535,14 +565,17 @@ static void ParseMonsterNatureXml(const std::string& xml) {
     std::string geniusSection;
     if (FindSectionByType(xml, "0", geniusSection)) {
         ParseNamedItemsSection(geniusSection, g_geniusNames, 1);
+        for (auto& entry : g_geniusNames) {
+            entry.second = TranslateLoadedGeniusName(entry.second);
+        }
     }
     
     // 如果解析失败，使用默认性格表
     if (g_geniusNames.empty()) {
         static const wchar_t* defaultGenius[] = {
-            L"", L"孤僻", L"勇敢", L"固执", L"调皮", L"大胆", L"悠闲", L"淘气", L"无虑",
-            L"胆小", L"急躁", L"开朗", L"天真", L"保守", L"稳重", L"冷静", L"马虎",
-            L"沉着", L"狂妄", L"慎重", L"温顺", L"认真", L"实干", L"平静", L"坦率", L"浮躁"
+            L"", L"Cô độc", L"Dũng cảm", L"Cố chấp", L"Nghịch ngợm", L"Táo bạo", L"Nhàn nhã", L"Tinh nghịch", L"Vô tư",
+            L"Nhút nhát", L"Nóng nảy", L"Vui vẻ", L"Ngây thơ", L"Bảo thủ", L"Điềm tĩnh", L"Bình tĩnh", L"Cẩu thả",
+            L"Trầm tĩnh", L"Ngạo mạn", L"Thận trọng", L"Hiền lành", L"Nghiêm túc", L"Thực tế", L"Yên bình", L"Thẳng thắn", L"Bốc đồng"
         };
         for (int i = 1; i <= 25; i++) {
             g_geniusNames[i] = defaultGenius[i];
@@ -551,7 +584,7 @@ static void ParseMonsterNatureXml(const std::string& xml) {
 
     // 资质名称 (根据AS3代码 CommonDefine.as 中的 aptLit)
     static const wchar_t* aptitudeLevelNames[] = {
-        L"未知资质", L"泛泛之辈", L"璞玉之质", L"百里挑一", L"千载难逢", L"万众瞩目", L"绝代妖王"
+        L"Chưa rõ tư chất", L"Bình thường", L"Ngọc thô", L"Bách lý thiêu nhất", L"Thiên tải nan phùng", L"Vạn chúng chú mục", L"Tuyệt đại yêu vương"
     };
     for (int i = 0; i <= 6; i++) {
         g_aptitudeNames[i] = aptitudeLevelNames[i];
@@ -917,7 +950,7 @@ std::wstring LookupToolName(int toolId) {
 std::wstring LookupSkillLabel(int32_t skillId) {
     std::lock_guard<std::mutex> lock(g_dataMapsMutex);
     const auto it = g_skillNames.find(skillId);
-    return it != g_skillNames.end() ? it->second : (std::wstring(L"技能") + std::to_wstring(skillId));
+    return it != g_skillNames.end() ? it->second : (std::wstring(L"Kỹ năng ") + std::to_wstring(skillId));
 }
 }  // namespace BattlePacket
 
@@ -935,7 +968,7 @@ void PacketParser::ProcessLingyuPacket(const GamePacket& packet) {
 
     std::vector<LingyuItem> allItems;
     auto mapping = std::unordered_map<int, std::wstring>{
-        {25, L"体力"}, {21, L"攻击"}, {22, L"防御"}, {23, L"法术"}, {24, L"抗性"}, {26, L"速度"}, {11, L"威力"}, {12, L"PP"}
+        {25, L"Thể lực"}, {21, L"Tấn công"}, {22, L"Phòng thủ"}, {23, L"Pháp thuật"}, {24, L"Kháng tính"}, {26, L"Tốc độ"}, {11, L"Uy lực"}, {12, L"PP"}
     };
 
     auto readList = [&](size_t& off) {
@@ -949,7 +982,7 @@ void PacketParser::ProcessLingyuPacket(const GamePacket& packet) {
             {
                 std::lock_guard<std::mutex> lock(g_dataMapsMutex);
                 auto it = g_toolNames.find(item.symmId);
-                std::wstring name = (it != g_toolNames.end()) ? it->second : L"未知灵玉";
+                std::wstring name = (it != g_toolNames.end()) ? it->second : L"Linh Ngọc không rõ";
                 // Shorten name: e.g., "1级属性灵玉" -> "1级灵玉"
                 size_t attrPos = name.find(L"属性");
                 if (attrPos != std::wstring::npos) {
@@ -978,7 +1011,7 @@ void PacketParser::ProcessLingyuPacket(const GamePacket& packet) {
                 attr.nativeEnum = offReader.I32();
                 attr.nativeValue = offReader.I32();
                 auto it = mapping.find(attr.nativeEnum);
-                attr.nativeName = (it != mapping.end()) ? it->second : L"未知";
+                attr.nativeName = (it != mapping.end()) ? it->second : L"Không rõ";
                 item.nativeList.push_back(attr);
             }
             allItems.push_back(item);
@@ -1048,7 +1081,7 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
         {
             std::lock_guard<std::mutex> lock(g_dataMapsMutex);
             auto it = g_petNames.find(monster.iid);
-            monster.name = (it != g_petNames.end()) ? it->second : L"未知妖怪";
+            monster.name = (it != g_petNames.end()) ? it->second : L"Yêu quái không rõ";
         }
         
         // 从映射表获取系别（AS3中系别来自monsterIntro.elem，即sprite.xml）
@@ -1058,10 +1091,10 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
             if (elemIt != g_petElems.end()) {
                 monster.type = elemIt->second;
                 auto nameIt = g_elemNames.find(monster.type);
-                monster.typeName = (nameIt != g_elemNames.end()) ? nameIt->second : L"未知";
+                monster.typeName = (nameIt != g_elemNames.end()) ? nameIt->second : L"Không rõ";
             } else {
                 monster.type = 0;
-                monster.typeName = L"未知";
+                monster.typeName = L"Không rõ";
             }
         }
         
@@ -1137,7 +1170,7 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
             if (it != g_aptitudeNames.end()) {
                 monster.aptitudeName = it->second;
             } else {
-                monster.aptitudeName = L"未知资质";
+                monster.aptitudeName = L"Chưa rõ tư chất";
             }
         }
         
@@ -1148,7 +1181,7 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
             if (it != g_geniusNames.end()) {
                 monster.geniusName = it->second;
             } else {
-                monster.geniusName = L"未知";
+                monster.geniusName = L"Không rõ";
             }
         }
         
@@ -1160,12 +1193,12 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
             g.level = level;
             monster.geniusList.push_back(g);
         };
-        addGenius(attackGeniusValue, attackGenius, L"攻击");
-        addGenius(defenceGeniusValue, defenceGenius, L"防御");
-        addGenius(magicGeniusValue, magicGenius, L"法术");
-        addGenius(resistanceGeniusValue, resistanceGenius, L"抗性");
-        addGenius(hpGeniusValue, hpGenius, L"体力");
-        addGenius(speedGeniusValue, speedGenius, L"速度");
+        addGenius(attackGeniusValue, attackGenius, L"Tấn công");
+        addGenius(defenceGeniusValue, defenceGenius, L"Phòng thủ");
+        addGenius(magicGeniusValue, magicGenius, L"Pháp thuật");
+        addGenius(resistanceGeniusValue, resistanceGenius, L"Kháng tính");
+        addGenius(hpGeniusValue, hpGenius, L"Thể lực");
+        addGenius(speedGeniusValue, speedGenius, L"Tốc độ");
         
         // aptitude 与 geniusType 保持一致（总资质等级）
         monster.aptitude = monster.geniusType;
@@ -1241,7 +1274,7 @@ void PacketParser::ProcessMonsterPacket(const GamePacket& packet) {
     }
 
     if (mcount < 0 || monsters.size() != static_cast<size_t>(mcount) || !reader.ok()) {
-        UIBridge::Instance().UpdateHelperText(L"妖怪背包刷新失败，保留上次数据");
+        UIBridge::Instance().UpdateHelperText(L"Làm mới túi Yêu quái thất bại, giữ lại dữ liệu trước đó");
         return;
     }
 

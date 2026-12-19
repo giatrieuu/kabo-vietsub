@@ -354,9 +354,9 @@ void ParsePlayGame(ResponseFields& fields, const std::vector<uint8_t>& body, siz
     // 活着时仍保留题面形状校验，不能用补零数据发送一个猜出的答案。
     board.ready = board.hp == 0 || IsValidAdvBoard(board.type, boardLen);
     if (!board.ready) {
-        fields.diagnostic = L"走子回包题面不支持（result=" +
-               std::to_wstring(result) + L"，type=" + std::to_wstring(board.type) +
-               L"，len=" + std::to_wstring(boardLen) + L"）";
+        fields.diagnostic = L"Gói phản hồi nước đi có dạng câu hỏi không hỗ trợ (result=" +
+               std::to_wstring(result) + L", type=" + std::to_wstring(board.type) +
+               L", len=" + std::to_wstring(boardLen) + L")";
     }
     fields.advBoard = board;
 }

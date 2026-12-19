@@ -113,7 +113,7 @@ BOOL SavePacketListToFile(const std::wstring& filePath) {
 
     std::string content;
     content.reserve(64 * 1024);
-    content += "# [SEND] = 客户端发出, [RECV] = 服务端下发; 载入时只取 [SEND]\r\n";
+    content += "# [SEND] = Client gửi đi, [RECV] = Server gửi về; khi tải chỉ lấy [SEND]\r\n";
 
     // 保存全部被拦截的封包（发送 + 接收），逐行标记方向，便于对着时间线读收发成对关系。
     for (const auto& packet : packetsCopy) {

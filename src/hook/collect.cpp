@@ -60,23 +60,23 @@ static const CollectItemData COLLECT_ITEMS[] = {
 
     // 例如：FC930400 → 0x000493FC = 300028
 
-    {L"上清宝玉", 4001,  300022,  3},   // F6930400 → 0x000493F6 (易语言代码改为3次)
+    {L"Thượng Thanh Bảo Ngọc", 4001,  300022,  3},   // F6930400 → 0x000493F6 (易语言代码改为3次)
 
-    {L"天地灵气", 6002,  300028,  2},   // FC930400 → 0x000493FC (易语言代码改为2次)
-    {L"火云岩",   8001,  300019,  3},   // F3930400 → 0x000493F3
-    {L"千年红木", 2004,  300016,  3},   // F0930400 → 0x000493F0
-    {L"远古青松", 4002,  300017,  3},   // F1930400 → 0x000493F1
-    {L"精蓝石",   9002,  300021,  5},   // F5930400 → 0x000493F5, mapId 0x232A=9002 (小端序: 2A23)
-    {L"松绿石",   5001,  300025,  5},   // F9930400 → 0x000493F9
-    {L"冰霜岩",   3004,  300018,  4},   // F2930400 → 0x000493F2, mapId 0x0BBC=3004 (小端序: BC0B)
-    {L"幻影石",   2101,  300015,  4},   // EF930400 → 0x000493EF (结束用FF93)
-    {L"冰晶砂",   3004,  300023,  5},   // F7930400 → 0x000493F7, mapId 0x0BBC=3004 (小端序: BC0B)
-    {L"天罡石",   6002,  300020,  4},   // F4930400 → 0x000493F4
-    {L"茅山玉",   7001,  300024,  5},   // F8930400 → 0x000493F8, mapId 0x1B59=7001 (小端序: 591B)
-    {L"神明果",   6003,  300030,  5},   // FE930400 → 0x000493FE (改为5次)
-    {L"朱砂石",   9002,  300026,  5},   // FA930400 → 0x000493FA, mapId 0x232A=9002
-    {L"青金石",   9002,  300027,  5},   // FB930400 → 0x000493FB, mapId 0x232A=9002
-    {L"坐骑蛋",   2003,  0,      0},    // 特殊处理
+    {L"Thiên Địa Linh Khí", 6002,  300028,  2},   // FC930400 → 0x000493FC (易语言代码改为2次)
+    {L"Hỏa Vân Nham",   8001,  300019,  3},   // F3930400 → 0x000493F3
+    {L"Thiên Niên Hồng Mộc", 2004,  300016,  3},   // F0930400 → 0x000493F0
+    {L"Viễn Cổ Thanh Tùng", 4002,  300017,  3},   // F1930400 → 0x000493F1
+    {L"Tinh Lam Thạch",   9002,  300021,  5},   // F5930400 → 0x000493F5, mapId 0x232A=9002 (小端序: 2A23)
+    {L"Tùng Lục Thạch",   5001,  300025,  5},   // F9930400 → 0x000493F9
+    {L"Băng Sương Nham",   3004,  300018,  4},   // F2930400 → 0x000493F2, mapId 0x0BBC=3004 (小端序: BC0B)
+    {L"Huyễn Ảnh Thạch",   2101,  300015,  4},   // EF930400 → 0x000493EF (结束用FF93)
+    {L"Băng Tinh Sa",   3004,  300023,  5},   // F7930400 → 0x000493F7, mapId 0x0BBC=3004 (小端序: BC0B)
+    {L"Thiên Cương Thạch",   6002,  300020,  4},   // F4930400 → 0x000493F4
+    {L"Mao Sơn Ngọc",   7001,  300024,  5},   // F8930400 → 0x000493F8, mapId 0x1B59=7001 (小端序: 591B)
+    {L"Thần Minh Quả",   6003,  300030,  5},   // FE930400 → 0x000493FE (改为5次)
+    {L"Chu Sa Thạch",   9002,  300026,  5},   // FA930400 → 0x000493FA, mapId 0x232A=9002
+    {L"Thanh Kim Thạch",   9002,  300027,  5},   // FB930400 → 0x000493FB, mapId 0x232A=9002
+    {L"Trứng Tọa Kỵ",   2003,  0,      0},    // 特殊处理
 
 };
 
@@ -138,10 +138,10 @@ static BOOL CollectSingleItem(const CollectItemData& item) {
 
         // 更新提示（使用宽字符串，显示地图名称）
         std::wstring mapName = GetMapName(item.mapId);
-        std::wstring msg = L"正在采集: ";
+        std::wstring msg = L"Đang thu thập: ";
         msg.append(item.name);
         msg.append(L" (");
-        msg.append(mapName.empty() ? L"未知地图" : mapName);
+        msg.append(mapName.empty() ? L"Bản đồ không rõ" : mapName);
         msg.append(L", ");
         msg.append(std::to_wstring(i + 1));
         msg.append(L"/");
@@ -158,11 +158,11 @@ static BOOL CollectSingleItem(const CollectItemData& item) {
         }
         const int startStatus = g_collectStatus.load();
         if (startStatus == -1) {
-            UIBridge::Instance().UpdateHelperText(std::wstring(item.name) + L": 每日采集次数已用完");
+            UIBridge::Instance().UpdateHelperText(std::wstring(item.name) + L": Đã hết lượt thu thập hôm nay");
             return FALSE;
         }
         if (startStatus == -2) {
-            UIBridge::Instance().UpdateHelperText(std::wstring(item.name) + L": 未装备采集工具");
+            UIBridge::Instance().UpdateHelperText(std::wstring(item.name) + L": Chưa trang bị công cụ thu thập");
             return FALSE;
         }
         // 不重置完成标志：开始与完成通知可能在同一次等待间隔内相继到达。
@@ -305,7 +305,7 @@ static DWORD WINAPI CollectThreadProc(LPVOID lpParam) {
     struct CollectGuard { ~CollectGuard() { g_collectAutoMode = false; } } collectGuard;
     bool allConfirmed = true;
     bool hasUnconfirmedEgg = false;
-    UIBridge::Instance().UpdateHelperText(L"开始一键采集...");
+    UIBridge::Instance().UpdateHelperText(L"Bắt đầu Thu thập nhanh...");
     
     // 按照标志位采集
     for (int i = 0; i < COLLECT_ITEM_COUNT; i++) {
@@ -323,13 +323,13 @@ static DWORD WINAPI CollectThreadProc(LPVOID lpParam) {
             if (ManagedThread::StopRequested()) return 0;
             allConfirmed = false;
             hasUnconfirmedEgg = sent;
-            UIBridge::Instance().UpdateHelperText(sent ? L"已发送拾取请求，结果未确认" : L"拾取坐骑蛋请求未全部发送");
+            UIBridge::Instance().UpdateHelperText(sent ? L"Đã gửi yêu cầu nhặt, chưa xác nhận kết quả" : L"Yêu cầu nhặt Trứng Tọa Kỵ chưa gửi hết");
         } else {
             const bool confirmed = CollectSingleItem(item);
             if (ManagedThread::StopRequested()) return 0;
             allConfirmed = allConfirmed && confirmed;
             UIBridge::Instance().UpdateHelperText(std::wstring(item.name) +
-                (confirmed ? L"采集完成" : L"采集未确认或失败"));
+                (confirmed ? L" thu thập hoàn tất" : L" thu thập chưa xác nhận hoặc thất bại"));
         }
         if (!ManagedThread::SleepCancellable(500)) return 0;
     }
@@ -340,9 +340,9 @@ static DWORD WINAPI CollectThreadProc(LPVOID lpParam) {
     if (ManagedThread::StopRequested()) return 0;
     const bool returned = SendEnterScenePacket(902);
     if (!ManagedThread::SleepCancellable(500)) return 0;
-    UIBridge::Instance().UpdateHelperText(allConfirmed && returned ? L"一键采集完成！" :
-        hasUnconfirmedEgg ? L"一键采集结束：坐骑蛋拾取结果未确认，可能还有未完成项目" :
-        L"一键采集结束：存在失败或未确认项目");
+    UIBridge::Instance().UpdateHelperText(allConfirmed && returned ? L"Thu thập nhanh hoàn tất!" :
+        hasUnconfirmedEgg ? L"Thu thập nhanh kết thúc: Chưa xác nhận kết quả nhặt Trứng Tọa Kỵ, có thể còn mục chưa xong" :
+        L"Thu thập nhanh kết thúc: Có mục thất bại hoặc chưa xác nhận");
     
     return 0;
 }
@@ -350,12 +350,12 @@ static DWORD WINAPI CollectThreadProc(LPVOID lpParam) {
 /** 一键采集所有选中的材料 */
 BOOL StartOneKeyCollectPacket(DWORD flags) {
     if (flags == 0) {
-        UIBridge::Instance().UpdateHelperText(L"请先选择要采集的材料");
+        UIBridge::Instance().UpdateHelperText(L"Vui lòng chọn nguyên liệu cần thu thập trước");
         return FALSE;
     }
     
     if (g_userId == 0) {
-        UIBridge::Instance().UpdateHelperText(L"请先进入游戏");
+        UIBridge::Instance().UpdateHelperText(L"Vui lòng vào game trước");
         return FALSE;
     }
     
@@ -364,7 +364,7 @@ BOOL StartOneKeyCollectPacket(DWORD flags) {
     if (ManagedThread::Start(L"collect", [pFlags]() { CollectThreadProc(pFlags); })) return TRUE;
     delete pFlags;
     g_collectAutoMode = false;
-    UIBridge::Instance().UpdateHelperText(L"启动采集线程失败");
+    UIBridge::Instance().UpdateHelperText(L"Khởi tạo luồng thu thập thất bại");
     return FALSE;
 }
 

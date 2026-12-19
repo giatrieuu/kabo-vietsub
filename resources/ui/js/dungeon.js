@@ -12,32 +12,32 @@
             const input = document.getElementById('dungeon-layer-input');
             const targetLayer = input.valueAsNumber;
             if (!Number.isInteger(targetLayer) || !input.validity.valid) {
-                updateDungeonStatus('请输入 ' + input.min + '–' + input.max + ' 之间的整数层数', 'error');
+                updateDungeonStatus('Vui lòng nhập số tầng nguyên từ ' + input.min + '–' + input.max, 'error');
                 return;
             }
             if (!window.chrome || !window.chrome.webview || !window.chrome.webview.postMessage) {
-                updateDungeonStatus('当前环境无法提交跳层请求', 'error');
+                updateDungeonStatus('Môi trường hiện tại không thể gửi yêu cầu nhảy tầng', 'error');
                 return;
             }
             setDungeonJumpState('requested');
-            updateDungeonStatus('正在请求跳转到第' + targetLayer + '层…', 'info');
+            updateDungeonStatus('Đang gửi yêu cầu nhảy đến tầng ' + targetLayer + '…', 'info');
             try {
                 window.chrome.webview.postMessage({ type: 'dungeon_jump_start', targetLayer });
             } catch (error) {
                 setDungeonJumpState('idle');
-                updateDungeonStatus('无法提交跳层请求', 'error');
+                updateDungeonStatus('Không thể gửi yêu cầu nhảy tầng', 'error');
             }
         }
 
         function stopDungeonJump() {
             if (dungeonJumpState !== 'requested') return;
             setDungeonJumpState('stopping');
-            updateDungeonStatus('正在请求停止跳层…', 'info');
+            updateDungeonStatus('Đang gửi yêu cầu dừng nhảy tầng…', 'info');
             try {
                 window.chrome.webview.postMessage({ type: 'dungeon_jump_stop' });
             } catch (error) {
                 setDungeonJumpState('requested');
-                updateDungeonStatus('无法提交停止请求', 'error');
+                updateDungeonStatus('Không thể gửi yêu cầu dừng', 'error');
             }
         }
 
@@ -48,16 +48,16 @@
         }
 
         window.updateDungeonJumpStatus = function(text) {
-            if (dungeonJumpState === 'stopping' && text === '副本跳层：已停止') {
+            if (dungeonJumpState === 'stopping' && text === 'Nhảy tầng phó bản: Đã dừng') {
                 setDungeonJumpState('idle');
                 updateDungeonStatus(text, 'info');
-            } else if (text === '副本跳层：启动失败') {
+            } else if (text === 'Nhảy tầng phó bản: Khởi động thất bại') {
                 setDungeonJumpState('idle');
                 updateDungeonStatus(text, 'error');
-            } else if (text === '副本跳层：仍在收尾，请稍后再确认') {
+            } else if (text === 'Nhảy tầng phó bản: Đang hoàn tất, vui lòng xác nhận lại sau') {
                 setDungeonJumpState('requested');
                 updateDungeonStatus(text, 'info');
-            } else if (dungeonJumpState === 'requested' && text.startsWith('副本跳层：准备跳转')) {
-                updateDungeonStatus(text + ' 未收到结果时可点停止。', 'info');
+            } else if (dungeonJumpState === 'requested' && text.startsWith('Nhảy tầng phó bản: Chuẩn bị nhảy')) {
+                updateDungeonStatus(text + ' Nếu chưa thấy kết quả có thể bấm Dừng.', 'info');
             }
         };

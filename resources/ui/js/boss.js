@@ -2,6 +2,15 @@
         window.bossList = [];  // 存储BOSS列表
         window.selectedBossId = 0;  // 当前选中的BOSS ID
 
+        function escapeBossHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         /**
          * 初始化BOSS列表（从C++调用）
          * @param {Object|string} data - BOSS数据对象或JSON字符串
@@ -13,7 +22,7 @@
                 window.bossList = Array.isArray(bossData) ? bossData : (bossData.bosses || []);
                 window.renderBossSelect();
             } catch (e) {
-                console.error('解析BOSS数据失败:', e);
+                console.error('Phân tích dữ liệu BOSS thất bại:', e);
             }
         };
 
@@ -39,7 +48,7 @@
             // 添加默认选项
             const defaultOption = document.createElement('option');
             defaultOption.value = '0';
-            defaultOption.textContent = '-- 请选择BOSS --';
+            defaultOption.textContent = '-- Chọn BOSS --';
             select.appendChild(defaultOption);
 
             // 添加BOSS选项
@@ -76,7 +85,7 @@
             // 添加默认选项
             const defaultOption = document.createElement('option');
             defaultOption.value = '0';
-            defaultOption.textContent = '-- 请选择BOSS --';
+            defaultOption.textContent = '-- Chọn BOSS --';
             select.appendChild(defaultOption);
 
             // 过滤并添加BOSS选项
@@ -110,7 +119,7 @@
             const info = document.getElementById('selected-boss-info');
 
             if (bossIdNum === 0) {
-                if (info) info.textContent = '请选择一个BOSS';
+                if (info) info.textContent = 'Vui lòng chọn một BOSS';
                 return;
             }
 
@@ -118,7 +127,7 @@
             const boss = window.bossList.find(b => b.id === bossIdNum);
             if (boss) {
                 if (info) {
-                    info.innerHTML = `已选择: <span style="color: var(--color-primary); font-weight: 600;">${boss.name}</span> (ID: ${boss.id})`;
+                    info.innerHTML = `Đã chọn: <span style="color: var(--color-primary); font-weight: 600;">${escapeBossHtml(boss.name)}</span> (ID: ${escapeBossHtml(boss.id)})`;
                 }
 
                 // 设置标志位，防止清空搜索框时触发过滤
@@ -138,7 +147,7 @@
                     // 添加默认选项
                     const defaultOption = document.createElement('option');
                     defaultOption.value = '0';
-                    defaultOption.textContent = '-- 请选择BOSS --';
+                    defaultOption.textContent = '-- Chọn BOSS --';
                     select.appendChild(defaultOption);
 
                     // 添加所有BOSS选项
@@ -166,7 +175,7 @@
         window.enterBossBattle = function() {
             if (window.selectedBossId === 0) {
                 if (window.updateHelperText) {
-                    window.updateHelperText('请先选择一个BOSS');
+                    window.updateHelperText('Vui lòng chọn một BOSS trước');
                 }
                 return;
             }
@@ -179,7 +188,7 @@
 
                 if (window.updateHelperText) {
                     const boss = window.bossList.find(b => b.id === window.selectedBossId);
-                    window.updateHelperText(`正在进入BOSS战斗: ${boss ? boss.name : window.selectedBossId}`);
+                    window.updateHelperText(`Đang vào trận BOSS: ${boss ? boss.name : window.selectedBossId}`);
                 }
             }
         };

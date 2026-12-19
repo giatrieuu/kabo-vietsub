@@ -198,13 +198,13 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
 
     // 只查一次状态：骰子数之后由 UPDATE_BONES_NUM(operation=9) 与本地投掷实时维护，
     // 不必每次投掷前都发一遍 CHECK_INFO 再等 3 秒。
-    updateStatus(L"查询玄塔状态...");
+    updateStatus(L"Đang tra cứu trạng thái Huyền Tháp...");
     {
         CriticalSectionLock lock(g_towerCS);
         g_towerCheckInfoReceived = false;
     }
     if (!SendTowerCheckInfoPacket()) {
-        updateStatus(L"错误：查询玄塔信息超时");
+        updateStatus(L"Lỗi: Tra cứu thông tin Huyền Tháp quá thời gian");
         success = false;
         goto cleanup;
     }
@@ -221,7 +221,7 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
             ManagedThread::SleepCancellable(20);
         }
         if (!checkReceived) {
-            updateStatus(L"错误：查询骰子数量超时");
+            updateStatus(L"Lỗi: Tra cứu số xúc xắc quá thời gian");
             success = false;
             goto cleanup;
         }
@@ -242,23 +242,23 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
         }
 
         if (passFlag == 1 || nowPos >= kTowerTopNodeIndex) {
-            updateStatus(L"玄塔已通关，今日无需再投");
+            updateStatus(L"Huyền Tháp đã vượt ải, hôm nay không cần tung nữa");
             goto cleanup;
         }
         if (normalDice <= 0) {
             // 如意骰子不做自动投掷，只提示用户自己手动处理
             if (specDice > 0) {
-                updateStatus(L"普通骰子已用完（如意骰子 " + std::to_wstring(specDice) +
-                             L" 个，请手动使用）");
+                updateStatus(L"Đã hết xúc xắc thường (còn " + std::to_wstring(specDice) +
+                             L" xúc xắc Như Ý, vui lòng dùng thủ công)");
             } else {
-                updateStatus(L"骰子已耗尽，请先购买");
+                updateStatus(L"Đã hết xúc xắc, vui lòng mua thêm trước");
             }
             goto cleanup;
         }
     }
 
     // 步骤1: 循环投掷普通骰子直到耗尽 / 到顶 / 连续失败
-    updateStatus(L"开始投掷骰子...");
+    updateStatus(L"Bắt đầu tung xúc xắc...");
     {
         // 骰子单次上限 20（服务器硬上限），40 次是给中途补发留的余量。
         // 真正的退出条件是下面三条；原 100 次上限永远触发不到，是死代码。
@@ -285,23 +285,23 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
                 currentDice = g_towerRemainingDice;
             }
             if (currentDice <= 0) {
-                updateStatus(L"骰子已耗尽，停止投掷");
+                updateStatus(L"Đã hết xúc xắc, dừng tung");
                 break;
             }
 
             totalAttempts++;
-            updateStatus(L"投掷骰子（剩余 " + std::to_wstring(currentDice) + L" 个）...");
+            updateStatus(L"Đang tung xúc xắc (còn " + std::to_wstring(currentDice) + L" viên)...");
 
             const ThrowOutcome outcome = throwOnceAndWait();
 
             if (outcome == ThrowOutcome::kUnknown) {
                 // 不知道服务器扣没扣骰、走了几步：先重新查一次状态校准，再决定要不要继续。
                 if (++unknownResponses >= kMaxUnknownResponses) {
-                    updateStatus(L"错误：连续多次投掷无回包，已停止（网络不稳定）");
+                    updateStatus(L"Lỗi: Tung liên tiếp nhiều lần không có phản hồi, đã dừng (mạng không ổn định)");
                     success = false;
                     break;
                 }
-                updateStatus(L"投掷回包丢失，重新校准状态...");
+                updateStatus(L"Mất gói phản hồi tung xúc xắc, đang đồng bộ lại trạng thái...");
                 if (SendTowerCheckInfoPacket()) {
                     ManagedThread::SleepCancellable(200);  // 等 op1 的业务解析落值
                 }
@@ -311,8 +311,8 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
             if (outcome == ThrowOutcome::kRejected) {
                 ++consecutiveFailures;
                 if (consecutiveFailures >= kMaxConsecutiveFailures) {
-                    updateStatus(L"错误：连续 " + std::to_wstring(consecutiveFailures) +
-                                 L" 次投掷失败，停止（可能骰子已耗尽或活动结算中）");
+                    updateStatus(L"Lỗi: Tung thất bại liên tiếp " + std::to_wstring(consecutiveFailures) +
+                                 L" lần, đã dừng (có thể hết xúc xắc hoặc đang tổng kết)");
                     success = false;
                     break;
                 }
@@ -335,14 +335,14 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
             SendTowerResultPacket();
 
             if (reachedTop) {
-                updateStatus(L"已到达玄塔终点，通关！");
+                updateStatus(L"Đã đến đỉnh Huyền Tháp, vượt ải thành công!");
                 break;
             }
         }
 
         if (totalAttempts >= maxTotalAttempts) {
             hitAttemptLimit = true;
-            updateStatus(L"警告：达到最大投掷次数限制，已停止");
+            updateStatus(L"Cảnh báo: Đạt giới hạn số lần tung tối đa, đã dừng");
         }
 
         bool reachedTop = false;
@@ -351,7 +351,7 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
             reachedTop = (g_towerNowPos >= kTowerTopNodeIndex);
         }
         if (!reachedTop && !hitAttemptLimit) {
-            updateStatus(L"投掷完成，成功 " + std::to_wstring(successCount) + L" 次");
+            updateStatus(L"Tung xúc xắc xong, thành công " + std::to_wstring(successCount) + L" lần");
         }
     }
 
@@ -360,14 +360,14 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
         if (!ManagedThread::SleepCancellable(200)) goto cleanup;
 
         // 步骤2: 退出场景回家
-        updateStatus(L"步骤2: 退出场景回家...");
+        updateStatus(L"Bước 2: Rời bản đồ về nhà...");
         {
             CriticalSectionLock lock(g_towerCS);
             g_towerMapLeft = false;
             g_towerWaitingMapExit = true;
         }
         if (!SendExitScenePacket(g_userId)) {
-            updateStatus(L"错误：退出场景失败！");
+            updateStatus(L"Lỗi: Rời bản đồ thất bại!");
             success = false;
             goto cleanup;
         }
@@ -397,9 +397,9 @@ DWORD WINAPI TowerAutoThreadProc(LPVOID lpParam) {
         if (ManagedThread::StopRequested()) {
             goto cleanup;
         }
-        updateStatus(L"步骤3: 回到个人空间...");
+        updateStatus(L"Bước 3: Trở về Không gian cá nhân...");
         if (!SendReenterTowerMapPacket()) {
-            updateStatus(L"错误：回到个人空间失败！");
+            updateStatus(L"Lỗi: Trở về Không gian cá nhân thất bại!");
             success = false;
             goto cleanup;
         }
@@ -427,9 +427,9 @@ cleanup:
 
     // 根据成功/失败状态更新 UI
     if (success) {
-        updateStatus(L"✓ 一键玄塔完成！成功投掷 " + std::to_wstring(successCount) + L" 次");
+        updateStatus(L"✓ Tự động Huyền Tháp hoàn tất! Đã tung thành công " + std::to_wstring(successCount) + L" lần");
     } else {
-        updateStatus(L"✗ 一键玄塔失败，请查看日志");
+        updateStatus(L"✗ Tự động Huyền Tháp thất bại, vui lòng xem nhật ký");
     }
 
     return 0;
@@ -438,7 +438,7 @@ cleanup:
 // 一键玄塔完整流程
 BOOL StartOneKeyTowerPacket() {
     if (g_userId == 0) {
-        UIBridge::Instance().UpdateHelperText(L"错误：请先进入游戏获取卡布号");
+        UIBridge::Instance().UpdateHelperText(L"Lỗi: Vui lòng vào game trước để lấy ID Kabu");
         return FALSE;
     }
 
@@ -453,7 +453,7 @@ BOOL StartOneKeyTowerPacket() {
         }
     }
     if (alreadyRunning) {
-        UIBridge::Instance().UpdateHelperText(L"一键玄塔已在运行中，请勿重复点击");
+        UIBridge::Instance().UpdateHelperText(L"Tự động Huyền Tháp đang chạy, vui lòng không bấm lặp lại");
         return FALSE;  // 已经在运行
     }
 
@@ -562,14 +562,14 @@ void ProcessTowerActivityResponse(const GamePacket& packet) {
                 // 文案按 AS3 FindTowerControl.as:162-177 的三个分支给，
                 // 不能再用"发包成功=已购买"骗人。
                 if (result == 0) {
-                    UIBridge::Instance().UpdateHelperText(L"购买骰子成功！");
+                    UIBridge::Instance().UpdateHelperText(L"Mua xúc xắc thành công!");
                 } else if (result == -1) {
-                    UIBridge::Instance().UpdateHelperText(L"铜钱不足，购买失败");
+                    UIBridge::Instance().UpdateHelperText(L"Không đủ Tiền đồng, mua thất bại");
                 } else if (result == -3) {
-                    UIBridge::Instance().UpdateHelperText(L"当天购买的普通骰子已经达到上限了");
+                    UIBridge::Instance().UpdateHelperText(L"Số xúc xắc thường mua trong ngày đã đạt giới hạn");
                 } else {
-                    UIBridge::Instance().UpdateHelperText(L"购买骰子失败（result=" +
-                                                          std::to_wstring(result) + L"）");
+                    UIBridge::Instance().UpdateHelperText(L"Mua xúc xắc thất bại (result=" +
+                                                          std::to_wstring(result) + L")");
                 }
             }
             // THROW_BONES 响应 (operation = 2)：投掷骰子结果
@@ -648,5 +648,5 @@ void CleanupTowerState() {
     // 后登记进注册表，中间那段窗口里没有任何登记信息可查——窗口里退出就会把
     // g_towerCS 删掉，而刚起来的跑塔线程正拿它当锁。进程马上就退出，泄漏一个
     // CRITICAL_SECTION 没有任何代价，换的是不会踩到已删除的锁。
-    OutputDebugStringW(L"CleanupTowerState: 保留 g_towerCS（进程退出即回收）\n");
+    OutputDebugStringW(L"CleanupTowerState: giữ lại g_towerCS (hệ thống tự thu hồi khi thoát tiến trình)\n");
 }

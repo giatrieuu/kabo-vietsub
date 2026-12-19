@@ -129,8 +129,8 @@ void StartKnowledgeGardenAsync(int roundCount, int holdMs) {
 
         g_knowledgeGardenRunning.store(false);
 
-        wchar_t buf[256] = {0};
-        swprintf_s(buf, 256, L"知识小天地：已发 %d 包，失败 %d 包", sent, failed);
+        wchar_t buf[512] = {0};
+        swprintf_s(buf, 512, L"Vườn Tri Thức: Đã gửi %d gói, lỗi %d gói", sent, failed);
         std::wstring script = L"if (window.updateDailyTaskStatus) { window.updateDailyTaskStatus(\"";
         script += UIBridge::EscapeJsonString(buf);
         script += L"\", false); }";

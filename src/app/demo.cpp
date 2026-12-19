@@ -15,7 +15,6 @@
 #include <commctrl.h>
 #include <commdlg.h>
 #include <shlobj.h>
-#include <winhttp.h>
 #include <wininet.h>
 #include <atomic>
 #include <memory>
@@ -96,11 +95,7 @@ HMEMORYMODULE g_speedhackModule = nullptr;
 typedef void (__stdcall *PFN_INITIALIZESPEEDHACK)(float);
 PFN_INITIALIZESPEEDHACK g_pfnInitializeSpeedhack = nullptr;
 
-// 版本检查相关常量
-// 版本号只有一个真相源：WpeHook::APP_VERSION_NUM / APP_VERSION_W。
-constexpr float CURRENT_VERSION = WpeHook::APP_VERSION_NUM;
-constexpr wchar_t VERSION_CHECK_URL[] = L"https://gitee.com/deepmoutains/kxby-release-detection/raw/master/data.txt";
-constexpr wchar_t UPDATE_DOWNLOAD_URL[] = L"https://wwbov.lanzout.com/b03ancytve";
+// Remote update checking (Gitee/Lanzou) disabled in the Vietnamese localized build.
 
 // MinHook库函数指针类型定义
 typedef MH_STATUS(WINAPI* PFN_MH_INITIALIZE)(void);
@@ -474,309 +469,7 @@ HRESULT WINAPI ExecuteScriptInWebView2(const WCHAR* script) {
     return E_FAIL;
 }
 
-// 版本检查相关函数
-struct VersionInfo {
-    float latestVersion;
-    std::wstring announcement;
-    std::wstring updateContent;
-};
-
-namespace {
-
-bool TryParseFloatValue(const std::wstring& text, float& value) {
-    const std::wstring trimmed = TrimWhitespace(text);
-    if (trimmed.empty()) {
-        return false;
-    }
-
-    wchar_t* end = nullptr;
-    float parsed = static_cast<float>(std::wcstod(trimmed.c_str(), &end));
-    if (end == trimmed.c_str() || *end != L'\0') {
-        return false;
-    }
-
-    value = parsed;
-    return true;
-}
-
-}  // anonymous namespace
-
-// 从文本内容中解析版本信息（Gitee data.txt 格式）
-VersionInfo ParseVersionInfo(const std::wstring& content) {
-    VersionInfo info = {CURRENT_VERSION, L"", L""};
-
-    std::wstring currentSection;
-    size_t lineStart = 0;
-
-    while (lineStart <= content.length()) {
-        size_t lineEnd = content.find(L'\n', lineStart);
-        std::wstring line;
-        if (lineEnd == std::wstring::npos) {
-            line = content.substr(lineStart);
-            lineStart = content.length() + 1;
-        } else {
-            line = content.substr(lineStart, lineEnd - lineStart);
-            lineStart = lineEnd + 1;
-        }
-
-        // 去除行尾的\r（Windows换行符问题）
-        if (!line.empty() && line.back() == L'\r') {
-            line.pop_back();
-        }
-        
-        if (line.find(L"最新版本") == 0) {
-            // 解析版本号
-            size_t pos = line.find(L"：");
-            if (pos == std::wstring::npos) pos = line.find(L":");
-            if (pos != std::wstring::npos) {
-                std::wstring versionStr = line.substr(pos + 1);
-                // 去除空白
-                versionStr = TrimWhitespace(versionStr);
-                if (!TryParseFloatValue(versionStr, info.latestVersion)) {
-                    info.latestVersion = CURRENT_VERSION;
-                }
-            }
-            currentSection = L"";
-        } else if (line.find(L"版本公告") == 0) {
-            currentSection = L"announcement";
-            // 检查冒号后是否有内容
-            size_t pos = line.find(L"：");
-            if (pos == std::wstring::npos) pos = line.find(L":");
-            if (pos != std::wstring::npos && pos + 1 < line.length()) {
-                info.announcement = line.substr(pos + 1);
-                info.announcement = TrimWhitespace(info.announcement);
-            }
-        } else if (line.find(L"更新内容") == 0) {
-            currentSection = L"updateContent";
-        } else if (currentSection == L"announcement") {
-            // 版本公告的下一行内容
-            if (!line.empty()) {
-                if (info.announcement.empty()) {
-                    info.announcement = line;
-                }
-            }
-            currentSection = L"";
-        } else if (currentSection == L"updateContent") {
-            // 更新内容的多行内容
-            if (line == L"---") {
-                currentSection = L"";
-            } else if (!line.empty()) {
-                if (!info.updateContent.empty()) {
-                    info.updateContent += L"\n";
-                }
-                info.updateContent += line;
-            }
-        }
-    }
-
-    return info;
-}
-
-namespace {
-
-constexpr DWORD kVersionRequestTimeoutMs = 10000;
-constexpr ULONGLONG kVersionDeadlineMs = 15000;
-constexpr DWORD kVersionWaitSliceMs = 50;
-constexpr DWORD kVersionReadChunkBytes = 4096;
-constexpr size_t kMaxVersionBodyBytes = 64 * 1024;
-
-struct WinHttpHandleCloser {
-    void operator()(void* handle) const noexcept { WinHttpCloseHandle(handle); }
-};
-using ScopedWinHttpHandle = std::unique_ptr<void, WinHttpHandleCloser>;
-
-struct VersionRequestState {
-    HANDLE completed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    std::atomic<DWORD> status{0};
-    std::atomic<DWORD> bytesRead{0};
-    char buffer[kVersionReadChunkBytes];
-
-    void AddRef() noexcept { ++refs; }
-    void Release() noexcept {
-        if (--refs == 0) {
-            delete this;
-        }
-    }
-
-private:
-    ~VersionRequestState() { if (completed) CloseHandle(completed); }
-    std::atomic<unsigned int> refs{1};
-};
-
-struct VersionRequestStateReleaser {
-    void operator()(VersionRequestState* state) const noexcept { state->Release(); }
-};
-
-void CALLBACK VersionRequestCallback(HINTERNET, DWORD_PTR context, DWORD status,
-                                     LPVOID, DWORD infoLength) {
-    auto* state = reinterpret_cast<VersionRequestState*>(context);
-    if (!state) return;
-
-    switch (status) {
-    case WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING:
-        // WinHTTP may still call back after WinHttpCloseHandle returns; this is its last callback.
-        state->Release();
-        break;
-    case WINHTTP_CALLBACK_STATUS_READ_COMPLETE:
-        state->bytesRead.store(infoLength);
-        [[fallthrough]];
-    case WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE:
-    case WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE:
-    case WINHTTP_CALLBACK_STATUS_REQUEST_ERROR:
-        state->status.store(status);
-        SetEvent(state->completed);
-        break;
-    }
-}
-
-bool AwaitVersionRequest(BOOL started, const VersionRequestState& state,
-                         DWORD expectedStatus, ULONGLONG deadline) {
-    if (!started && GetLastError() != ERROR_IO_PENDING) return false;
-    while (!ManagedThread::StopRequested()) {
-        const ULONGLONG now = GetTickCount64();
-        if (now >= deadline) return false;
-        const ULONGLONG remaining = deadline - now;
-        const DWORD waitMs = remaining < kVersionWaitSliceMs ?
-            static_cast<DWORD>(remaining) : kVersionWaitSliceMs;
-        const DWORD wait = WaitForSingleObject(state.completed, waitMs);
-        if (wait != WAIT_TIMEOUT) {
-            return wait == WAIT_OBJECT_0 && !ManagedThread::StopRequested() &&
-                   state.status.load() == expectedStatus;
-        }
-    }
-    return false;
-}
-
-bool ReadVersionContentLength(HINTERNET request, size_t& expectedBytes) {
-    // A length over the cap, an overflowing length or an invalid value is not an absent header.
-    constexpr size_t kLengthHeaderChars = 32;
-    wchar_t header[kLengthHeaderChars]{};
-    DWORD headerSize = static_cast<DWORD>(sizeof(header));
-    if (!WinHttpQueryHeaders(request, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX,
-                             header, &headerSize, WINHTTP_NO_HEADER_INDEX)) {
-        return GetLastError() == ERROR_WINHTTP_HEADER_NOT_FOUND;
-    }
-
-    size_t parsed = 0;
-    const size_t chars = headerSize / sizeof(wchar_t);
-    if (chars == 0 || chars >= kLengthHeaderChars) return false;
-    for (size_t i = 0; i < chars; ++i) {
-        if (header[i] < L'0' || header[i] > L'9') return false;
-        parsed = parsed * 10 + static_cast<size_t>(header[i] - L'0');
-        if (parsed > kMaxVersionBodyBytes) return false;
-    }
-    expectedBytes = parsed;
-    return true;
-}
-
-bool FetchVersionBody(std::wstring& response) {
-    if (ManagedThread::StopRequested()) return false;
-    const ULONGLONG deadline = GetTickCount64() + kVersionDeadlineMs;
-    ScopedWinHttpHandle session(WinHttpOpen(L"KBWebUI/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-                                            WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS,
-                                            WINHTTP_FLAG_ASYNC));
-    if (!session || !WinHttpSetTimeouts(session.get(), kVersionRequestTimeoutMs,
-            kVersionRequestTimeoutMs, kVersionRequestTimeoutMs, kVersionRequestTimeoutMs)) return false;
-
-    URL_COMPONENTSW urlComp{};
-    urlComp.dwStructSize = sizeof(urlComp);
-    urlComp.dwHostNameLength = static_cast<DWORD>(-1);
-    urlComp.dwUrlPathLength = static_cast<DWORD>(-1);
-    if (!WinHttpCrackUrl(VERSION_CHECK_URL, 0, 0, &urlComp) ||
-        urlComp.nScheme != INTERNET_SCHEME_HTTPS) return false;
-
-    const std::wstring hostName(urlComp.lpszHostName, urlComp.dwHostNameLength);
-    const std::wstring urlPath(urlComp.lpszUrlPath, urlComp.dwUrlPathLength);
-    ScopedWinHttpHandle connection(WinHttpConnect(session.get(), hostName.c_str(), urlComp.nPort, 0));
-    if (!connection || ManagedThread::StopRequested()) return false;
-
-    std::unique_ptr<VersionRequestState, VersionRequestStateReleaser> state(new VersionRequestState);
-    if (!state->completed) return false;
-    ScopedWinHttpHandle request(WinHttpOpenRequest(connection.get(), L"GET", urlPath.c_str(),
-        nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
-    if (!request) return false;
-
-    if (WinHttpSetStatusCallback(request.get(), VersionRequestCallback,
-            WINHTTP_CALLBACK_FLAG_SENDREQUEST_COMPLETE | WINHTTP_CALLBACK_FLAG_HEADERS_AVAILABLE |
-            WINHTTP_CALLBACK_FLAG_READ_COMPLETE | WINHTTP_CALLBACK_FLAG_REQUEST_ERROR |
-            WINHTTP_CALLBACK_FLAG_HANDLES, 0) == WINHTTP_INVALID_STATUS_CALLBACK) return false;
-
-    DWORD_PTR context = reinterpret_cast<DWORD_PTR>(state.get());
-    state->AddRef();
-    if (!WinHttpSetOption(request.get(), WINHTTP_OPTION_CONTEXT_VALUE, &context, sizeof(context))) {
-        state->Release();
-        return false;
-    }
-
-    // Keep system certificate and hostname validation. On stop/deadline, closing the
-    // asynchronous request cancels outstanding I/O, and the callback owns the buffer until then.
-    if (ManagedThread::StopRequested() ||
-        !AwaitVersionRequest(WinHttpSendRequest(request.get(), WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-            WINHTTP_NO_REQUEST_DATA, 0, 0, context), *state,
-            WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE, deadline) ||
-        !AwaitVersionRequest(WinHttpReceiveResponse(request.get(), nullptr), *state,
-            WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE, deadline)) return false;
-
-    DWORD httpStatus = 0;
-    DWORD statusSize = sizeof(httpStatus);
-    if (!WinHttpQueryHeaders(request.get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-            WINHTTP_HEADER_NAME_BY_INDEX, &httpStatus, &statusSize, WINHTTP_NO_HEADER_INDEX) ||
-        httpStatus != HTTP_STATUS_OK) return false;
-
-    constexpr size_t kUnknownVersionLength = kMaxVersionBodyBytes + 1;
-    size_t expectedBytes = kUnknownVersionLength;
-    if (!ReadVersionContentLength(request.get(), expectedBytes)) return false;
-
-    std::string body;
-    for (;;) {
-        if (ManagedThread::StopRequested() || GetTickCount64() >= deadline) return false;
-        // At the limit, read at most one more byte to distinguish EOF from an oversized body.
-        const size_t remainingWithProbe = kMaxVersionBodyBytes - body.size() + 1;
-        const DWORD toRead = remainingWithProbe < kVersionReadChunkBytes ?
-            static_cast<DWORD>(remainingWithProbe) : kVersionReadChunkBytes;
-        if (!AwaitVersionRequest(WinHttpReadData(request.get(), state->buffer, toRead, nullptr),
-                *state, WINHTTP_CALLBACK_STATUS_READ_COMPLETE, deadline)) return false;
-        const DWORD bytesRead = state->bytesRead.load();
-        if (bytesRead == 0) break;
-        if (bytesRead > toRead || bytesRead > kMaxVersionBodyBytes - body.size()) return false;
-        body.append(state->buffer, bytesRead);
-        if (expectedBytes != kUnknownVersionLength && body.size() > expectedBytes) return false;
-    }
-    if (body.empty() || (expectedBytes != kUnknownVersionLength && body.size() != expectedBytes) ||
-        ManagedThread::StopRequested()) return false;
-
-    // Decode only the complete response: a UTF-8 code point can span WinHTTP reads.
-    const int bodyBytes = static_cast<int>(body.size());
-    const int wideChars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, body.data(), bodyBytes,
-                                               nullptr, 0);
-    if (wideChars <= 0) return false;
-    response.resize(static_cast<size_t>(wideChars));
-    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, body.data(), bodyBytes,
-                            response.data(), wideChars) != wideChars) return false;
-    if (response.front() == L'\uFEFF') response.erase(0, 1);
-    return !response.empty() && response.find(L'\0') == std::wstring::npos;
-}
-
-}  // namespace
-
-void CheckForUpdatesAsync() {
-    ManagedThread::Start(L"update_check", []() {
-        std::wstring response;
-        if (!FetchVersionBody(response) || ManagedThread::StopRequested()) return;
-        const VersionInfo versionInfo = ParseVersionInfo(response);
-        constexpr float VERSION_EPSILON = 0.001f;
-        if (versionInfo.latestVersion > CURRENT_VERSION + VERSION_EPSILON) {
-            const std::wstring script =
-                L"if(window.showUpdateDialog) { window.showUpdateDialog({"
-                L"version: " + std::to_wstring(versionInfo.latestVersion) +
-                L",announcement: \"" + UIBridge::EscapeJsonString(versionInfo.announcement) +
-                L"\",updateContent: \"" + UIBridge::EscapeJsonString(versionInfo.updateContent) +
-                L"\",downloadUrl: \"" + std::wstring(UPDATE_DOWNLOAD_URL) +
-                L"\"}); }";
-            if (!ManagedThread::StopRequested()) UIBridge::Instance().ExecuteJS(script);
-        }
-    });
-}
+// Remote update check code removed (disabled for localized build).
 
 // 全局或类成员变量，记录渲染窗口句柄
 HWND g_hWebViewRenderWnd = NULL;
@@ -1057,7 +750,7 @@ LRESULT CALLBACK LoadingWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                                      DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
             HFONT hOldFont = (HFONT)SelectObject(hdcMem, hFont);
             
-            const wchar_t* text = L"正在加载界面...";
+            const wchar_t* text = L"Đang tải giao diện...";
             SIZE textSize;
             GetTextExtentPoint32W(hdcMem, text, (int)wcslen(text), &textSize);
             TextOutW(hdcMem, cx - textSize.cx / 2, cy + 45, text, (int)wcslen(text));
@@ -1182,18 +875,18 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     case WM_TIMER:
         if (wParam == kOverlayWatchdogTimerId) {
             FailWebViewStartup(HRESULT_FROM_WIN32(ERROR_TIMEOUT),
-                L"WebView2 界面初始化超时（请检查 Runtime 和用户数据目录）。");
+                L"Khởi tạo giao diện WebView2 quá thời gian (vui lòng kiểm tra Runtime và thư mục dữ liệu người dùng).");
             return 0;
         }
         break;
     case kWebViewStartupErrorMessage:
         if (g_webViewStartup == WebViewStartup::Failed && g_webViewStartupError) {
-            wchar_t message[256]{};
+            wchar_t message[512]{};
             swprintf_s(message, L"%ls\nHRESULT: 0x%08lX", g_webViewStartupError,
                        static_cast<unsigned long>(g_webViewStartupResult));
             g_webViewStartupError = nullptr;
             ReleaseWebView();
-            MessageBoxW(hWnd, message, L"界面加载失败", MB_OK | MB_ICONWARNING);
+            MessageBoxW(hWnd, message, L"Tải giao diện thất bại", MB_OK | MB_ICONWARNING);
         }
         return 0;
     case WM_DESTROY: {
@@ -1208,7 +901,7 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         if (stillRunning > 0) {
             // 还有活动线程没停：此时拆钩子会让它在已卸载的代码上继续发包，
             // 宁可跳过清理直接退出进程。
-            OutputDebugStringW(L"WM_DESTROY: 活动线程未能在超时内退出，跳过钩子清理\n");
+            OutputDebugStringW(L"WM_DESTROY: Luồng hoạt động không thoát kịp trong thời gian chờ, bỏ qua dọn dẹp hook\n");
             PostQuitMessage(0);
             break;
         }
@@ -1356,7 +1049,7 @@ public:
         BOOL succeeded = FALSE;
         const HRESULT result = args ? args->get_IsSuccess(&succeeded) : E_POINTER;
         if (FAILED(result) || !succeeded) {
-            return FailWebViewStartup(FAILED(result) ? result : E_FAIL, L"初始页面导航失败。");
+            return FailWebViewStartup(FAILED(result) ? result : E_FAIL, L"Điều hướng trang khởi đầu thất bại.");
         }
 
         g_webViewStartup = WebViewStartup::Ready;
@@ -1367,7 +1060,6 @@ public:
             L"\",version:\"" + UIBridge::EscapeJsonString(WpeHook::APP_VERSION_W) + L"\"});");
         PacketParser::SendBossListToUI();
         PushStoryTaskDefinitionToUi();
-        CheckForUpdatesAsync();
         return S_OK;
     }
 };
@@ -1382,7 +1074,7 @@ public:
         }
         if (FAILED(result) || !controller) {
             return FailWebViewStartup(FAILED(result) ? result : E_NOINTERFACE,
-                                      L"创建 WebView2 控制器失败。");
+                                      L"Tạo bộ điều khiển WebView2 thất bại.");
         }
 
         controller->AddRef();
@@ -1391,38 +1083,38 @@ public:
         result = controller->get_CoreWebView2(&webview);
         if (FAILED(result) || !webview) {
             return FailWebViewStartup(FAILED(result) ? result : E_NOINTERFACE,
-                                      L"获取 WebView2 接口失败。");
+                                      L"Lấy giao diện WebView2 thất bại.");
         }
         g_webview = webview.Detach();
 
         RECT bounds{};
         if (!GetClientRect(g_hWnd.load(), &bounds)) {
-            return FailWebViewStartup(E_FAIL, L"读取主窗口范围失败。");
+            return FailWebViewStartup(E_FAIL, L"Đọc kích thước cửa sổ chính thất bại.");
         }
         result = controller->put_Bounds(bounds);
-        if (FAILED(result)) return FailWebViewStartup(result, L"设置 WebView2 显示范围失败。");
+        if (FAILED(result)) return FailWebViewStartup(result, L"Thiết lập vùng hiển thị WebView2 thất bại.");
         EnsureWebView2OnTop();
 
         // The factory and new each return a caller-owned reference, even if add fails.
         CComPtr<ICoreWebView2WebMessageReceivedEventHandler> messageHandler;
         messageHandler.Attach(CreateWebMessageHandler());
-        if (!messageHandler) return FailWebViewStartup(E_OUTOFMEMORY, L"创建 WebView2 消息处理器失败。");
+        if (!messageHandler) return FailWebViewStartup(E_OUTOFMEMORY, L"Tạo bộ xử lý tin nhắn WebView2 thất bại.");
         result = g_webview->add_WebMessageReceived(messageHandler, &g_messageRegistration.token);
-        if (FAILED(result)) return FailWebViewStartup(result, L"注册 WebView2 消息事件失败。");
+        if (FAILED(result)) return FailWebViewStartup(result, L"Đăng ký sự kiện tin nhắn WebView2 thất bại.");
         g_messageRegistration.registered = true;
 
         CComPtr<ICoreWebView2NavigationCompletedEventHandler> navigationHandler;
         navigationHandler.Attach(new (std::nothrow) NavigationCompletedHandler);
-        if (!navigationHandler) return FailWebViewStartup(E_OUTOFMEMORY, L"创建 WebView2 导航处理器失败。");
+        if (!navigationHandler) return FailWebViewStartup(E_OUTOFMEMORY, L"Tạo bộ xử lý điều hướng WebView2 thất bại.");
         result = g_webview->add_NavigationCompleted(navigationHandler, &g_navigationRegistration.token);
-        if (FAILED(result)) return FailWebViewStartup(result, L"注册 WebView2 导航事件失败。");
+        if (FAILED(result)) return FailWebViewStartup(result, L"Đăng ký sự kiện điều hướng WebView2 thất bại.");
         g_navigationRegistration.registered = true;
 
         const std::wstring html = Utf8ToWide(g_html_content);
-        if (html.empty()) return FailWebViewStartup(E_FAIL, L"读取内嵌页面失败。");
+        if (html.empty()) return FailWebViewStartup(E_FAIL, L"Đọc trang nhúng thất bại.");
         g_webViewStartup = WebViewStartup::Navigation;
         result = g_webview->NavigateToString(html.c_str());
-        if (FAILED(result)) return FailWebViewStartup(result, L"启动初始页面导航失败。");
+        if (FAILED(result)) return FailWebViewStartup(result, L"Khởi chạy điều hướng trang khởi đầu thất bại.");
         return S_OK;
     }
 };
@@ -1435,40 +1127,40 @@ public:
         if (g_webViewStartup != WebViewStartup::Environment) return S_OK;
         if (FAILED(result) || !env) {
             return FailWebViewStartup(FAILED(result) ? result : E_NOINTERFACE,
-                                      L"创建 WebView2 环境失败（请检查 Runtime 和用户数据目录）。");
+                                      L"Tạo môi trường WebView2 thất bại (vui lòng kiểm tra Runtime và thư mục dữ liệu người dùng).");
         }
         env->AddRef();
         g_env = env;
 
         CComPtr<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler> handler;
         handler.Attach(new (std::nothrow) CreateControllerCompletedHandler);
-        if (!handler) return FailWebViewStartup(E_OUTOFMEMORY, L"创建 WebView2 控制器回调失败。");
+        if (!handler) return FailWebViewStartup(E_OUTOFMEMORY, L"Tạo hàm gọi lại bộ điều khiển WebView2 thất bại.");
         g_webViewStartup = WebViewStartup::Controller;
         result = env->CreateCoreWebView2Controller(g_hWnd.load(), handler);
-        if (FAILED(result)) return FailWebViewStartup(result, L"请求创建 WebView2 控制器失败。");
+        if (FAILED(result)) return FailWebViewStartup(result, L"Yêu cầu tạo bộ điều khiển WebView2 thất bại.");
         return S_OK;
     }
 };
 
 void StartWebView(HWND window) {
     if (!SetTimer(window, kOverlayWatchdogTimerId, kOverlayTimeoutMs, nullptr)) {
-        FailWebViewStartup(E_FAIL, L"无法启动 WebView2 初始化看门狗。");
+        FailWebViewStartup(E_FAIL, L"Không thể khởi động bộ giám sát khởi tạo WebView2.");
         return;
     }
     if (!LoadWebView2LoaderFromMemory()) {
-        FailWebViewStartup(E_FAIL, L"无法加载 WebView2Loader.dll。");
+        FailWebViewStartup(E_FAIL, L"Không thể tải WebView2Loader.dll.");
         return;
     }
     std::wstring profilePath;
     const HRESULT result = GetWebViewProfilePath(profilePath);
     if (FAILED(result)) {
-        FailWebViewStartup(result, L"无法获取 WebView2 用户数据目录。");
+        FailWebViewStartup(result, L"Không thể lấy thư mục dữ liệu người dùng WebView2.");
         return;
     }
     CComPtr<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler> handler;
     handler.Attach(new (std::nothrow) CreateEnvironmentCompletedHandler);
     if (!handler) {
-        FailWebViewStartup(E_OUTOFMEMORY, L"创建 WebView2 环境回调失败。");
+        FailWebViewStartup(E_OUTOFMEMORY, L"Tạo hàm gọi lại môi trường WebView2 thất bại.");
         return;
     }
     g_webViewEnvironmentRequestPending = true;
@@ -1476,7 +1168,7 @@ void StartWebView(HWND window) {
         nullptr, profilePath.c_str(), nullptr, handler);
     if (FAILED(request)) {
         g_webViewEnvironmentRequestPending = false;
-        FailWebViewStartup(request, L"请求创建 WebView2 环境失败。");
+        FailWebViewStartup(request, L"Yêu cầu tạo môi trường WebView2 thất bại.");
     }
 }
 
@@ -1526,7 +1218,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     if (g_hWnd == nullptr)
     {
-        MessageBoxW(nullptr, L"Failed to create window", L"Error", MB_OK);
+        MessageBoxW(nullptr, L"Tạo cửa sổ thất bại", L"Lỗi", MB_OK);
         return 1;
     }
 
@@ -1550,7 +1242,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr))
     {
-        MessageBoxW(nullptr, L"Failed to initialize COM", L"Error", MB_OK);
+        MessageBoxW(nullptr, L"Khởi tạo COM thất bại", L"Lỗi", MB_OK);
         return 1;
     }
     
@@ -1581,8 +1273,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     if (!wpeReady || !InitializeHooks()) {
         // 游戏仍可手动使用，但失败的封包基础设施不能伪装成已就绪。
         MessageBoxW(g_hWnd.load(),
-            L"封包拦截初始化失败，辅助功能暂不可用。游戏仍可手动使用，请重启后重试。",
-            L"辅助功能初始化失败", MB_OK | MB_ICONWARNING);
+            L"Khởi tạo chặn gói tin thất bại, tính năng hỗ trợ tạm thời không khả dụng. Bạn vẫn có thể chơi thủ công, vui lòng khởi động lại và thử lại.",
+            L"Khởi tạo hỗ trợ thất bại", MB_OK | MB_ICONWARNING);
     }
 
     // 获取窗口客户区大小
@@ -1705,7 +1397,7 @@ std::wstring ShowSaveFileDialog(const std::wstring& initialDir,
     }
     
     // 构建默认过滤器
-    static const wchar_t defaultFilter[] = L"文本文件 (*.txt)\0*.txt\0所有文件 (*.*)\0*.*\0";
+    static const wchar_t defaultFilter[] = L"Tệp văn bản (*.txt)\0*.txt\0Tất cả tệp (*.*)\0*.*\0";
     
     ofn.lStructSize = sizeof(OPENFILENAMEW);
     ofn.hwndOwner = g_hWnd;
@@ -1739,7 +1431,7 @@ std::wstring ShowOpenFileDialog(const std::wstring& initialDir,
     wchar_t szFile[MAX_PATH] = {0};
     
     // 构建默认过滤器
-    static const wchar_t defaultFilter[] = L"文本文件 (*.txt)\0*.txt\0所有文件 (*.*)\0*.*\0";
+    static const wchar_t defaultFilter[] = L"Tệp văn bản (*.txt)\0*.txt\0Tất cả tệp (*.*)\0*.*\0";
     
     ofn.lStructSize = sizeof(OPENFILENAMEW);
     ofn.hwndOwner = g_hWnd;

@@ -14,17 +14,17 @@ struct BufNameEntry {
 };
 
 static const BufNameEntry BUF_NAME_ENTRIES[] = {
-    {1, L"昏迷"}, {2, L"流血"}, {3, L"速度下降"}, {4, L"速度提升"},
-    {5, L"防御力下降"}, {6, L"防御力提升"}, {7, L"攻击力下降"}, {8, L"攻击力提升"},
-    {9, L"中毒"}, {10, L"受到法术伤害异常"}, {11, L"受到物理伤害异常"},
-    {12, L"不能使用物理技能"}, {14, L"不能使用法术技能"},
-    {18, L"法术下降"}, {19, L"法术提升"}, {20, L"命中率提升"}, {21, L"命中率下降"},
-    {22, L"抗性提升"}, {23, L"抗性下降"}, {26, L"睡眠"}, {27, L"迷惑"},
-    {28, L"疲劳"}, {29, L"灼伤"}, {30, L"激怒"}, {31, L"麻痹"},
-    {32, L"混乱"}, {33, L"吸血"}, {34, L"窒息"}, {36, L"加血"},
-    {37, L"加血"}, {47, L"冰冻"}, {48, L"自身血量低于50%时伤害加倍"},
-    {49, L"所有增益状态被消除"}, {50, L"所有负面状态被去除"},
-    {62, L"加血"}, {63, L"所有负面状态被去除"}
+    {1, L"Choáng"}, {2, L"Chảy máu"}, {3, L"Tốc độ giảm"}, {4, L"Tốc độ tăng"},
+    {5, L"Phòng thủ giảm"}, {6, L"Phòng thủ tăng"}, {7, L"Tấn công giảm"}, {8, L"Tấn công tăng"},
+    {9, L"Trúng độc"}, {10, L"Nhận sát thương phép bất thường"}, {11, L"Nhận sát thương vật lý bất thường"},
+    {12, L"Không thể dùng kỹ năng vật lý"}, {14, L"Không thể dùng kỹ năng pháp thuật"},
+    {18, L"Pháp thuật giảm"}, {19, L"Pháp thuật tăng"}, {20, L"Chính xác tăng"}, {21, L"Chính xác giảm"},
+    {22, L"Kháng tính tăng"}, {23, L"Kháng tính giảm"}, {26, L"Ngủ"}, {27, L"Mê hoặc"},
+    {28, L"Mệt mỏi"}, {29, L"Thiêu đốt"}, {30, L"Cuồng nộ"}, {31, L"Tê liệt"},
+    {32, L"Hỗn loạn"}, {33, L"Hút máu"}, {34, L"Ngạt thở"}, {36, L"Hồi máu"},
+    {37, L"Hồi máu"}, {47, L"Đóng băng"}, {48, L"Sát thương gấp đôi khi HP bản thân dưới 50%"},
+    {49, L"Xóa toàn bộ trạng thái có lợi"}, {50, L"Xóa toàn bộ trạng thái bất lợi"},
+    {62, L"Hồi máu"}, {63, L"Xóa toàn bộ trạng thái bất lợi"}
 };
 
 // 特殊 Buff ID 数组 (需要根据 param1 正负判断增益/减益)
@@ -191,13 +191,13 @@ std::wstring GetBufName(int bufId, int param1, int param2) {
         if (IsSpecialBufId(bufId)) {
             const int level = ResolveBufLevel(param1, param2);
             if (level >= 1) {
-                return baseName + std::to_wstring(level) + L"级";
+                return baseName + L" " + std::to_wstring(level) + L" cấp";
             }
         }
         return baseName;
     }
 
-    return L"未知状态";
+    return L"Trạng thái không rõ";
 }
 
 /**
@@ -228,13 +228,13 @@ std::wstring GetBufTipString(int bufId, int param1, int param2) {
 }
 
 std::wstring EntityLabel(const BattleEntity& pet) {
-    if (pet.placeholder) return std::wstring(L"待揭示妖怪");
-    return pet.name.empty() ? (std::wstring(L"妖怪") + std::to_wstring(pet.spiritId)) : pet.name;
+    if (pet.placeholder) return std::wstring(L"Yêu quái chưa lộ diện");
+    return pet.name.empty() ? (std::wstring(L"Yêu quái ") + std::to_wstring(pet.spiritId)) : pet.name;
 }
 
 std::wstring EntityLabelBySid(const BattleData& battle, int32_t sid) {
     if (const BattleEntity* pet = FindBattleEntityBySid(battle, sid)) return EntityLabel(*pet);
-    return sid == 0 ? std::wstring(L"未知妖怪") : (std::wstring(L"妖怪") + std::to_wstring(sid));
+    return sid == 0 ? std::wstring(L"Yêu quái không rõ") : (std::wstring(L"Yêu quái ") + std::to_wstring(sid));
 }
 
 void SendJson(const wchar_t* type, const std::wstring& json) {
@@ -307,11 +307,11 @@ void PublishStart(const BattleData& battle, int32_t params) {
         battle.otherActiveIndex < static_cast<int32_t>(battle.otherPets.size())) {
         otherName = EntityLabel(battle.otherPets[battle.otherActiveIndex]);
     }
-    SendJson(L"战斗开始", L"{\"battleType\":" + std::to_wstring(params) +
+    SendJson(L"Bắt đầu chiến đấu", L"{\"battleType\":" + std::to_wstring(params) +
              L",\"escape\":" + std::to_wstring(battle.escape) +
              L",\"my\":\"" + UIBridge::EscapeJsonString(myName) +
              L"\",\"other\":\"" + UIBridge::EscapeJsonString(otherName) + L"\"}");
-    SendPrompt(L"战斗开始", L"我方" + myName + L" vs 敌方" + otherName);
+    SendPrompt(L"Bắt đầu chiến đấu", L"Phe ta " + myName + L" vs Phe địch " + otherName);
 }
 
 std::wstring BuildRoundPrompt(const BattleData& next, const BattleRoundData& round) {
@@ -323,31 +323,31 @@ std::wstring BuildRoundPrompt(const BattleData& next, const BattleRoundData& rou
             const std::wstring defName = EntityLabelBySid(next, round.defId);
             const std::wstring skillName = LookupSkillLabel(round.skillId);
             if (round.miss != 0) {
-                roundPrompt = defName + L"闪避了" + atkName + L"的" + skillName;
+                roundPrompt = defName + L" đã né tránh " + skillName + L" của " + atkName;
             } else {
-                roundPrompt = atkName + L"使用" + skillName + L"，" + defName +
-                              L"当前生命：" + std::to_wstring(round.defHp);
+                roundPrompt = atkName + L" dùng " + skillName + L", HP hiện tại của " + defName +
+                              L": " + std::to_wstring(round.defHp);
                 if (const BattleEntity* target = FindBattleEntityBySid(next, round.defId)) {
                     roundPrompt += L"/" + std::to_wstring(target->maxHp);
                 }
             }
         } else {
-            roundPrompt = L"本回合没有发生攻击";
+            roundPrompt = L"Hiệp này không có đòn tấn công";
         }
         for (const auto& buf : round.bufs) {
-            if (!roundPrompt.empty()) roundPrompt += L"；";
+            if (!roundPrompt.empty()) roundPrompt += L"; ";
             // defId 为 0 表示"施法者自己"（武甲这类自加状态），提示里别写成"未知妖怪"
             const std::wstring targetName = EntityLabelBySid(next, buf.defId != 0 ? buf.defId : buf.atkId);
             if (buf.addOrRemove == BufDataType::BUF_TYPE_0) {
-                roundPrompt += targetName + L"移除状态：" + buf.name;
+                roundPrompt += targetName + L" mất trạng thái: " + buf.name;
             } else {
-                roundPrompt += targetName + L"状态变化：" + buf.name;
-                if (buf.round > 0) roundPrompt += L"（" + std::to_wstring(buf.round) + L"回合）";
+                roundPrompt += targetName + L" thay đổi trạng thái: " + buf.name;
+                if (buf.round > 0) roundPrompt += L" (" + std::to_wstring(buf.round) + L" hiệp)";
             }
         }
         if (!round.appends.empty()) {
-            if (!roundPrompt.empty()) roundPrompt += L"；";
-            roundPrompt += L"战斗附加数据已由服务端更新";
+            if (!roundPrompt.empty()) roundPrompt += L"; ";
+            roundPrompt += L"Máy chủ đã cập nhật dữ liệu bổ sung chiến đấu";
         }
     } else if (params == RoundCommand::Switch) {
         // AS3 BattleModel.as:357-360：sid 是离场那只，uniqueid 才是进场那只。
@@ -357,23 +357,23 @@ std::wstring BuildRoundPrompt(const BattleData& next, const BattleRoundData& rou
             ? &round.switchEntity
             : FindBattleEntityByUniqueId(next, round.uniqueId);
         if (entering) {
-            roundPrompt = std::wstring(entering->mySpirit ? L"我方" : L"敌方") +
-                          L"换上" + EntityLabel(*entering) + L"，" + leavingName + L"下场";
+            roundPrompt = std::wstring(entering->mySpirit ? L"Phe ta" : L"Phe địch") +
+                          L" tung ra " + EntityLabel(*entering) + L", " + leavingName + L" rút lui";
         } else {
-            roundPrompt = leavingName + L"下场";
+            roundPrompt = leavingName + L" rút lui";
         }
     } else if (params == RoundCommand::Item) {
         std::wstring itemName = LookupToolName(round.itemId);
-        if (itemName.empty()) itemName = L"道具" + std::to_wstring(round.itemId);
-        roundPrompt = EntityLabelBySid(next, round.atkId) + L"使用" + itemName +
-                      L"作用于" + EntityLabelBySid(next, round.defId);
-        if (round.hasCatchData) roundPrompt += L"，捕捉数据已返回";
+        if (itemName.empty()) itemName = L"Vật phẩm " + std::to_wstring(round.itemId);
+        roundPrompt = EntityLabelBySid(next, round.atkId) + L" dùng " + itemName +
+                      L" lên " + EntityLabelBySid(next, round.defId);
+        if (round.hasCatchData) roundPrompt += L", đã nhận dữ liệu thu phục";
     } else if (params == RoundCommand::Availability) {
-        roundPrompt = EntityLabelBySid(next, round.atkId) + L"的战斗操作状态为" +
-                      (round.avail != 0 ? L"可用" : L"不可用");
+        roundPrompt = L"Trạng thái thao tác chiến đấu của " + EntityLabelBySid(next, round.atkId) + L": " +
+                      (round.avail != 0 ? L"khả dụng" : L"không khả dụng");
     } else if (params == RoundCommand::Restriction) {
-        roundPrompt = round.status == 1 ? L"该场战斗不能使用培元金丹" :
-                      L"你已使用6次药剂，无法再使用";
+        roundPrompt = round.status == 1 ? L"Trận này không thể dùng Bồi Nguyên Kim Đan" :
+                      L"Bạn đã dùng 6 lần thuốc, không thể dùng thêm";
     }
     return roundPrompt;
 }
@@ -462,8 +462,8 @@ void PublishRound(const BattleRoundData& round, bool ppApplied, const std::wstri
         event += L"]";
     }
     event += L"}";
-    const wchar_t* eventType = params == RoundCommand::Switch ? L"切换宠物" :
-                                (params == RoundCommand::Item ? L"使用道具" : (params == RoundCommand::Restriction ? L"战斗限制" : L"回合"));
+    const wchar_t* eventType = params == RoundCommand::Switch ? L"Đổi Yêu quái" :
+                                (params == RoundCommand::Item ? L"Dùng vật phẩm" : (params == RoundCommand::Restriction ? L"Hạn chế chiến đấu" : L"Hiệp"));
     SendJson(eventType, event);
     SendPrompt(eventType, roundPrompt);
 }

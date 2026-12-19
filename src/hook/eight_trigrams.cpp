@@ -85,42 +85,42 @@ struct EightTrigramsStep {
 static const EightTrigramsStep EIGHT_TRIGRAMS_STEPS[] = {
     // 固定流程配方：普通对话/奖励按预设包序列和延时推进；只有战斗等待战斗状态结束。
     // 不依赖 TASK_TALK_BACK 中的动态 dialogId，也不把 XML alert 展开成额外自动包。
-    {2001, 21210, 400600101, 3, TaskZoneStepKind::Talk, L"墨乾"},
-    {2005, 21511, 400600103, 0, TaskZoneStepKind::AlertAcquire, L"五彩灵芝"},
-    {3001, 31101, 400600102, 0, TaskZoneStepKind::Talk, L"墨坤"},
-    {2001, 21210, 400600104, 0, TaskZoneStepKind::BranchOnly, L"墨乾(拒绝)"},
+    {2001, 21210, 400600101, 3, TaskZoneStepKind::Talk, L"Mặc Càn"},
+    {2005, 21511, 400600103, 0, TaskZoneStepKind::AlertAcquire, L"Linh Chi Ngũ Sắc"},
+    {3001, 31101, 400600102, 0, TaskZoneStepKind::Talk, L"Mặc Khôn"},
+    {2001, 21210, 400600104, 0, TaskZoneStepKind::BranchOnly, L"Mặc Càn (từ chối)"},
 
-    {3001, 31101, 400600201, 3, TaskZoneStepKind::Talk, L"墨坤"},
-    {3002, 31231, 400600203, 0, TaskZoneStepKind::AlertAcquire, L"夺灵丹"},
-    {3002, 31231, 400600204, 0, TaskZoneStepKind::Talk, L"火炎"},
-    {4001, 41101, 400600202, 0, TaskZoneStepKind::Talk, L"墨坎"},
+    {3001, 31101, 400600201, 3, TaskZoneStepKind::Talk, L"Mặc Khôn"},
+    {3002, 31231, 400600203, 0, TaskZoneStepKind::AlertAcquire, L"Đoạt Linh Đan"},
+    {3002, 31231, 400600204, 0, TaskZoneStepKind::Talk, L"Hỏa Viêm"},
+    {4001, 41101, 400600202, 0, TaskZoneStepKind::Talk, L"Mặc Khảm"},
 
-    {4001, 41101, 400600301, 3, TaskZoneStepKind::Talk, L"墨坎"},
-    {4003, 41311, 400600303, 0, TaskZoneStepKind::SceneAcquire, L"菩提子"},
-    {5002, 51206, 400600302, 0, TaskZoneStepKind::Talk, L"墨离"},
+    {4001, 41101, 400600301, 3, TaskZoneStepKind::Talk, L"Mặc Khảm"},
+    {4003, 41311, 400600303, 0, TaskZoneStepKind::SceneAcquire, L"Bồ Đề Tử"},
+    {5002, 51206, 400600302, 0, TaskZoneStepKind::Talk, L"Mặc Ly"},
 
-    {5002, 51206, 400600401, 3, TaskZoneStepKind::Talk, L"墨离"},
-    {5003, 51305, 400600403, 0, TaskZoneStepKind::AlertAcquire, L"黑河水"},
-    {6001, 61101, 400600402, 0, TaskZoneStepKind::Talk, L"墨震"},
+    {5002, 51206, 400600401, 3, TaskZoneStepKind::Talk, L"Mặc Ly"},
+    {5003, 51305, 400600403, 0, TaskZoneStepKind::AlertAcquire, L"Nước Hắc Hà"},
+    {6001, 61101, 400600402, 0, TaskZoneStepKind::Talk, L"Mặc Chấn"},
 
-    {6001, 61101, 400600501, 3, TaskZoneStepKind::Talk, L"墨震"},
-    {6002, 61242, 400600506, 0, TaskZoneStepKind::Battle, L"水魂"},
+    {6001, 61101, 400600501, 3, TaskZoneStepKind::Talk, L"Mặc Chấn"},
+    {6002, 61242, 400600506, 0, TaskZoneStepKind::Battle, L"Thủy Hồn"},
 
     // Native 普通任务兼容链：水魂确认后，先用 400600505 向墨艮交接内丹，再选择 400600601。
-    {7002, 71201, 400600505, 0, TaskZoneStepKind::Talk, L"墨艮"},
-    {7002, 71201, 400600601, 3, TaskZoneStepKind::Talk, L"墨艮"},
-    {8003, 81303, 400600603, 0, TaskZoneStepKind::AlertAcquire, L"火铜"},
-    {9001, 91101, 400600602, 0, TaskZoneStepKind::Talk, L"墨巽"},
+    {7002, 71201, 400600505, 0, TaskZoneStepKind::Talk, L"Mặc Cấn"},
+    {7002, 71201, 400600601, 3, TaskZoneStepKind::Talk, L"Mặc Cấn"},
+    {8003, 81303, 400600603, 0, TaskZoneStepKind::AlertAcquire, L"Hỏa Đồng"},
+    {9001, 91101, 400600602, 0, TaskZoneStepKind::Talk, L"Mặc Tốn"},
 
-    {9001, 91101, 400600701, 3, TaskZoneStepKind::Talk, L"墨巽"},
-    {9004, 91435, 400600703, 0, TaskZoneStepKind::AlertAcquire, L"柿果"},
-    {9004, 91435, 400600704, 0, TaskZoneStepKind::Flash, L"命运大转盘"},
-    {10001, 101101, 400600702, 0, TaskZoneStepKind::Talk, L"墨兑"},
+    {9001, 91101, 400600701, 3, TaskZoneStepKind::Talk, L"Mặc Tốn"},
+    {9004, 91435, 400600703, 0, TaskZoneStepKind::AlertAcquire, L"Quả Hồng"},
+    {9004, 91435, 400600704, 0, TaskZoneStepKind::Flash, L"Vòng Quay Vận Mệnh"},
+    {10001, 101101, 400600702, 0, TaskZoneStepKind::Talk, L"Mặc Đoài"},
 
-    {10001, 101101, 400600801, 3, TaskZoneStepKind::Talk, L"墨兑"},
-    {10002, 101201, 400600803, 0, TaskZoneStepKind::Talk, L"墨魂"},
-    {10002, 101201, 400600804, 0, TaskZoneStepKind::Battle, L"墨魂"},
-    {2001, 21210, 400600802, 0, TaskZoneStepKind::Talk, L"墨乾"},
+    {10001, 101101, 400600801, 3, TaskZoneStepKind::Talk, L"Mặc Đoài"},
+    {10002, 101201, 400600803, 0, TaskZoneStepKind::Talk, L"Mặc Hồn"},
+    {10002, 101201, 400600804, 0, TaskZoneStepKind::Battle, L"Mặc Hồn"},
+    {2001, 21210, 400600802, 0, TaskZoneStepKind::Talk, L"Mặc Càn"},
 };
 
 static constexpr size_t EIGHT_TRIGRAMS_STEP_COUNT = sizeof(EIGHT_TRIGRAMS_STEPS) / sizeof(EIGHT_TRIGRAMS_STEPS[0]);
@@ -299,7 +299,7 @@ static bool TryResolveEightTrigramsResumeIndex(size_t& startIndex) {
 }
 
 static std::wstring BuildTaskZoneStatus(const EightTrigramsStep& step, size_t index, size_t total) {
-    std::wstring status = L"任务区：";
+    std::wstring status = L"Khu Nhiệm Vụ: ";
     status += std::to_wstring(index + 1);
     status += L"/";
     status += std::to_wstring(total);
@@ -307,22 +307,22 @@ static std::wstring BuildTaskZoneStatus(const EightTrigramsStep& step, size_t in
 
     switch (step.kind) {
         case TaskZoneStepKind::Talk:
-            status += L"对话 ";
+            status += L"Đối thoại ";
             break;
         case TaskZoneStepKind::Acquire:
         case TaskZoneStepKind::AlertAcquire:
         case TaskZoneStepKind::SceneAcquire:
         case TaskZoneStepKind::RewardOnly:
-            status += (step.kind == TaskZoneStepKind::RewardOnly ? L"前往 " : L"获取 ");
+            status += (step.kind == TaskZoneStepKind::RewardOnly ? L"Đến " : L"Thu thập ");
             break;
         case TaskZoneStepKind::Battle:
-            status += L"战斗 ";
+            status += L"Chiến đấu ";
             break;
         case TaskZoneStepKind::Flash:
-            status += L"动画 ";
+            status += L"Hoạt ảnh ";
             break;
         case TaskZoneStepKind::BranchOnly:
-            status += L"结果 ";
+            status += L"Kết quả ";
             break;
     }
 
@@ -501,8 +501,8 @@ void ProcessEightTrigramsTaskTalkResponse(const GamePacket& packet) {
         }
         if (responseCaptured || rewardCaptured) {
             UpdateTaskZoneUi(rewardItemCount > 0
-                                 ? L"任务区：已获得妖怪内丹"
-                                 : L"任务区：已收到水魂任务回话",
+                                 ? L"Khu Nhiệm Vụ: Đã nhận Yêu Quái Nội Đan"
+                                 : L"Khu Nhiệm Vụ: Đã nhận phản hồi nhiệm vụ Thủy Hồn",
                              true);
         }
         return;
@@ -724,9 +724,9 @@ static DWORD WINAPI TaskZoneProgressQueryThreadProc(LPVOID lpParam) {
         static_cast<TaskZoneProgressQueryArgs*>(lpParam));
     const uint32_t taskId = args->taskId;
     if (QueryTaskZoneUserTaskListProgress(taskId)) {
-        UIBridge::Instance().UpdateHelperText(L"任务区：主线任务进度已刷新");
+        UIBridge::Instance().UpdateHelperText(L"Khu Nhiệm Vụ: Đã làm mới tiến độ nhiệm vụ chính tuyến");
     } else {
-        UIBridge::Instance().UpdateHelperText(L"任务区：读取主线任务进度失败");
+        UIBridge::Instance().UpdateHelperText(L"Khu Nhiệm Vụ: Đọc tiến độ nhiệm vụ chính tuyến thất bại");
     }
     g_taskZoneProgressQueryBusy.store(false);
     return 0;
@@ -739,7 +739,7 @@ BOOL QueryTaskZoneUserTaskListProgressAsync(uint32_t taskId) {
     // 已有刷新在跑：忽略本次点击，避免两路查询互相干扰。
     bool expected = false;
     if (!g_taskZoneProgressQueryBusy.compare_exchange_strong(expected, true)) {
-        UIBridge::Instance().UpdateHelperText(L"任务区：进度正在刷新中...");
+        UIBridge::Instance().UpdateHelperText(L"Khu Nhiệm Vụ: Đang làm mới tiến độ...");
         return TRUE;
     }
     TaskZoneProgressQueryArgs* args = new TaskZoneProgressQueryArgs{taskId};
@@ -940,7 +940,7 @@ static bool RunEightTrigramsWaterSoulInteraction(
     uint32_t npcId) {
     ArmEightTrigramsWaterSoulDialogCapture();
     if (!SendTaskZoneClickPacket(npcId, false)) {
-        UpdateTaskZoneUi(L"任务区：点击水魂失败", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Nhấp Thủy Hồn thất bại", false);
         return false;
     }
 
@@ -964,7 +964,7 @@ static bool RunEightTrigramsWaterSoulInteraction(
         ArmEightTrigramsWaterSoulRewardWait();
         if (!SendTaskZoneTalkPacket(npcId, waterSoulDialogId)) {
             ClearEightTrigramsWaterSoulRewardWait();
-            UpdateTaskZoneUi(L"任务区：确认水魂交丹对话失败", false);
+            UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Xác nhận đối thoại giao đan Thủy Hồn thất bại", false);
             return false;
         }
 
@@ -977,10 +977,10 @@ static bool RunEightTrigramsWaterSoulInteraction(
 
     // 回显实际使用的 dialogId，便于运行时抓包核对服务端下发的对话编号。
     UpdateTaskZoneUi(rewardAlreadyReceived
-                         ? L"任务区：水魂点击已直接发放妖怪内丹"
-                         : L"任务区：水魂交丹确认 " + std::to_wstring(waterSoulDialogId) +
-                               (EightTrigramsWaterSoulRewardReceived() ? L"（已获得妖怪内丹）"
-                                                                       : L"（等待奖励回包）"),
+                         ? L"Khu Nhiệm Vụ: Nhấp Thủy Hồn đã nhận trực tiếp Yêu Quái Nội Đan"
+                         : L"Khu Nhiệm Vụ: Xác nhận giao đan Thủy Hồn " + std::to_wstring(waterSoulDialogId) +
+                               (EightTrigramsWaterSoulRewardReceived() ? L" (đã nhận Yêu Quái Nội Đan)"
+                                                                       : L" (đang chờ gói thưởng)"),
                      true);
     return true;
 }
@@ -1013,11 +1013,11 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
 
         ResetEightTrigramsProgressState();
         g_taskZoneMapEntered = false;
-        UpdateTaskZoneUi(L"任务区：读取当前进度...", true);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đang đọc tiến độ hiện tại...", true);
         const bool progressLoaded = QueryTaskZoneUserTaskListProgress(4006000);
         bool hasResumeIndex = TryResolveEightTrigramsResumeIndex(startIndex);
         if (!progressLoaded && !hasResumeIndex) {
-            UpdateTaskZoneUi(L"任务区：读取当前进度失败", false);
+            UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đọc tiến độ hiện tại thất bại", false);
             flowFailed = true;
             goto CLEANUP;
         }
@@ -1028,7 +1028,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
             break;
         }
 
-        startText = (startIndex == 0) ? L"任务区：开始执行八卦灵盘..." : L"任务区：继续执行八卦灵盘...";
+        startText = (startIndex == 0) ? L"Khu Nhiệm Vụ: Bắt đầu chạy Bát Quái Linh Bàn..." : L"Khu Nhiệm Vụ: Tiếp tục chạy Bát Quái Linh Bàn...";
         UpdateTaskZoneUi(startText, true);
         ManagedThread::SleepCancellable(EIGHT_TRIGRAMS_RESULT_DELAY_MS);
 
@@ -1047,11 +1047,11 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                 if (mapName.empty()) {
                     mapName = std::to_wstring(step.sceneId);
                 }
-                UpdateTaskZoneUi(L"任务区：进入 " + mapName + L"...", true);
+                UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đang vào " + mapName + L"...", true);
                 g_taskZoneMapEntered = false;
                 if (!SendEnterScenePacket(static_cast<int>(step.sceneId)) ||
                     !WaitForEightTrigramsMapEnter(5000)) {
-                    UpdateTaskZoneUi(L"任务区：进入场景失败", false);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Vào bản đồ thất bại", false);
                     flowFailed = true;
                     break;
                 }
@@ -1061,7 +1061,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
 
             if (step.kind == TaskZoneStepKind::Flash) {
                 if (!SendTaskZoneTalkPacket(91435, 400600704)) {
-                    UpdateTaskZoneUi(L"任务区：转盘收口失败", false);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Hoàn tất vòng quay thất bại", false);
                     flowFailed = true;
                     break;
                 }
@@ -1095,7 +1095,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                     // 这里只补战后确认 TASK_TALK(101301,[400600805])，与第三方 803 -> 805 一致。
                     if (step.dialogId == 400600804 &&
                         !SendTaskZoneTalkPacket(101301, 400600805)) {
-                        UpdateTaskZoneUi(L"任务区：确认墨魂战后结果失败", false);
+                        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Xác nhận kết quả sau trận Mặc Hồn thất bại", false);
                         flowFailed = true;
                         break;
                     }
@@ -1111,7 +1111,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                 step.kind == TaskZoneStepKind::Acquire ||
                 step.kind == TaskZoneStepKind::AlertAcquire;
             if (shouldClickNpc && !SendTaskZoneClickPacket(step.npcId, false)) {
-                UpdateTaskZoneUi(L"任务区：点击目标失败", false);
+                UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Nhấp mục tiêu thất bại", false);
                 flowFailed = true;
                 break;
             }
@@ -1119,7 +1119,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
             if (step.kind == TaskZoneStepKind::SceneAcquire) {
                 const uint32_t specialAreaNpcId = step.npcId + 1;
                 if (!SendTaskZoneClickPacket(specialAreaNpcId, false)) {
-                    UpdateTaskZoneUi(L"任务区：获取失败", false);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Thu thập thất bại", false);
                     flowFailed = true;
                     break;
                 }
@@ -1131,7 +1131,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                 step.kind == TaskZoneStepKind::Acquire ||
                 step.kind == TaskZoneStepKind::Talk) {
                 if (!SendTaskZoneTalkPacket(step.npcId, step.dialogId, step.chooseId)) {
-                    UpdateTaskZoneUi(L"任务区：固定对话发送失败", false);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Gửi đối thoại cố định thất bại", false);
                     flowFailed = true;
                     break;
                 }
@@ -1141,7 +1141,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
 
             if (step.dialogId != 0) {
                 if (!SendTaskZoneTalkPacket(step.npcId, step.dialogId, step.chooseId)) {
-                    UpdateTaskZoneUi(L"任务区：固定对话发送失败", false);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Gửi đối thoại cố định thất bại", false);
                     flowFailed = true;
                     break;
                 }
@@ -1175,7 +1175,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
             if (autoRestartCount < MAX_CONSECUTIVE_RESTARTS) {
                 BattleData activeBattle = PacketParser::GetCurrentBattleSnapshot();
                 if (activeBattle.active) {
-                    UpdateTaskZoneUi(L"任务区：等待残留战斗完全结束后再恢复...", true);
+                    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đang chờ trận đấu cũ kết thúc hoàn toàn rồi tiếp tục...", true);
                     const DWORD drainStart = GetTickCount();
                     while (g_taskZoneRunning.load() &&
                            !ManagedThread::StopRequested() &&
@@ -1194,7 +1194,7 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                     }
                     activeBattle = PacketParser::GetCurrentBattleSnapshot();
                     if (activeBattle.active) {
-                        UpdateTaskZoneUi(L"任务区：残留战斗未结束，停止自动重启", false);
+                        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Trận đấu cũ chưa kết thúc, dừng tự khởi động lại", false);
                         break;
                     }
                 }
@@ -1215,13 +1215,13 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
                     backoffMs = RESTART_BACKOFF_MAX_MS;
                 }
 
-                std::wstring retryText = L"任务区：步骤 ";
+                std::wstring retryText = L"Khu Nhiệm Vụ: Bước ";
                 retryText += std::to_wstring(resolvedIndex + 1);
-                retryText += L" 中断，等待 ";
+                retryText += L" bị gián đoạn, chờ ";
                 retryText += std::to_wstring(backoffMs);
-                retryText += L"ms 后恢复（第 ";
+                retryText += L"ms rồi tiếp tục (lần ";
                 retryText += std::to_wstring(autoRestartCount);
-                retryText += L" 次）...";
+                retryText += L")...";
                 UpdateTaskZoneUi(retryText, true);
 
                 DWORD waited = 0;
@@ -1243,11 +1243,11 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
     g_taskZoneMapEntered = false;
     if (flowCompleted) {
         g_eightTrigramsResumeStepIndex.store(static_cast<int>(EIGHT_TRIGRAMS_STEP_COUNT));
-        UpdateTaskZoneUi(L"任务区：八卦灵盘流程已完成", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Quy trình Bát Quái Linh Bàn đã hoàn tất", false);
     } else if (flowFailed && stillRunning) {
-        UpdateTaskZoneUi(L"任务区：流程中断", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Quy trình bị gián đoạn", false);
     } else {
-        UpdateTaskZoneUi(L"任务区：已停止", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đã dừng", false);
     }
 
     return 0;
@@ -1255,30 +1255,30 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
 
 BOOL StartEightTrigramsTaskAsync() {
     if (g_taskZoneRunning.load()) {
-        UpdateTaskZoneUi(L"任务区：八卦灵盘已在运行中", true);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Bát Quái Linh Bàn đang chạy", true);
         return FALSE;
     }
 
     // 主线任务与八卦灵盘都靠同一角色推进，互斥避免两条流程抢同一个客户端状态。
     if (g_storyTaskRunning.load()) {
-        UpdateTaskZoneUi(L"任务区：主线任务正在运行，请先停止", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Nhiệm vụ chính tuyến đang chạy, vui lòng dừng trước", false);
         return FALSE;
     }
 
     if (g_LastGameSocket == 0 || g_userId.load() == 0) {
-        UpdateTaskZoneUi(L"任务区：请先进入游戏", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Vui lòng vào game trước", false);
         return FALSE;
     }
 
     if (g_battleSixAuto.IsInBattle() || g_battleSixAuto.IsAutoMatching() || g_shuangtaiAuto.IsRunning()) {
-        UpdateTaskZoneUi(L"任务区：请先停止其他自动战斗", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Vui lòng dừng tự động chiến đấu khác trước", false);
         return FALSE;
     }
 
     size_t cachedStartIndex = 0;
     if (TryResolveEightTrigramsResumeIndex(cachedStartIndex) &&
         cachedStartIndex >= EIGHT_TRIGRAMS_STEP_COUNT) {
-        UpdateTaskZoneUi(L"任务区：八卦灵盘已经完成", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Bát Quái Linh Bàn đã hoàn tất", false);
         return FALSE;
     }
     const unsigned long long sessionId = g_taskZoneSession.fetch_add(1) + 1;
@@ -1298,13 +1298,13 @@ BOOL StartEightTrigramsTaskAsync() {
     delete taskData;
     g_taskZoneRunning = false;
     g_taskZoneMapEntered = false;
-    UpdateTaskZoneUi(L"任务区：启动失败", false);
+    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Khởi động thất bại", false);
     return FALSE;
 }
 
 VOID StopEightTrigramsTask() {
     if (!g_taskZoneRunning.load()) {
-        UpdateTaskZoneUi(L"任务区：已停止", false);
+        UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đã dừng", false);
         return;
     }
 
@@ -1315,7 +1315,7 @@ VOID StopEightTrigramsTask() {
     g_taskZoneRunning = false;
     g_taskZoneMapEntered = false;
     CancelTaskZoneWaits();
-    UpdateTaskZoneUi(L"任务区：已停止", false);
+    UpdateTaskZoneUi(L"Khu Nhiệm Vụ: Đã dừng", false);
 }
 
 // 主线任务选择：UI 勾选的子任务按配方表顺序去重排序；空表示跑全部未完成。

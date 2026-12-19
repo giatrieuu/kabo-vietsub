@@ -8,7 +8,7 @@
             // 等淡出动画结束后再隐藏窗口并通知宿主。
             setTimeout(function() {
                 packetWindow.style.display = 'none';
-                togglePacketBtn.textContent = '显示封包';
+                togglePacketBtn.textContent = 'Hiện gói tin';
                 if (window.chrome && window.chrome.webview) {
                     window.chrome.webview.postMessage({
                         type: 'packet_window_visible',
@@ -44,7 +44,7 @@
                         }
                     }, 10);
                     // 更改按钮文本
-                    togglePacketBtn.textContent = '关闭';
+                    togglePacketBtn.textContent = 'Đóng';
                 } else {
                     closePacketWindow();
                 }
@@ -158,31 +158,31 @@
 
         // 发送封包功能
         if (sendPacketBtn) {
-            console.log('[Debug] 发送按钮已找到，绑定事件监听器');
+            console.log('[Debug] Đã tìm thấy nút gửi, gắn trình lắng nghe sự kiện');
             sendPacketBtn.addEventListener('click', function(e) {
-                console.log('[Debug] 发送按钮被点击');
+                console.log('[Debug] Đã nhấn nút gửi');
                 e.preventDefault();
                 var hexData = packetHexInput ? packetHexInput.value : '';
-                console.log('[Debug] 封包数据: ' + hexData);
+                console.log('[Debug] Dữ liệu gói tin: ' + hexData);
                 if (!hexData.trim()) {
-                    window.updateHelperText('请输入要发送的封包数据');
+                    window.updateHelperText('Vui lòng nhập dữ liệu gói tin cần gửi');
                     return;
                 }
                 // 发送postMessage通知C++端发送封包
                 if (window.chrome && window.chrome.webview) {
-                    console.log('[Debug] 发送postMessage到C++端');
+                    console.log('[Debug] Gửi postMessage sang phía C++');
                     window.chrome.webview.postMessage({
                         type: 'send_packet',
                         hex: hexData
                     });
                     // 显示发送提示（C++端会处理实际发送结果）
-                    window.updateHelperText('封包已发送');
+                    window.updateHelperText('Đã gửi gói tin');
                 } else {
-                    console.log('[Debug] window.chrome.webview 不存在');
+                    console.log('[Debug] window.chrome.webview không tồn tại');
                 }
             });
         } else {
-            console.log('[Debug] 发送按钮未找到');
+            console.log('[Debug] Không tìm thấy nút gửi');
         }
 
         // 使用真实选中行的 0 基下标；等待原生重建，避免再用旧下标。
@@ -192,11 +192,11 @@
                 const selected = document.querySelector('#packet-list-items .packet-item.selected');
                 const index = selected ? Number(selected.dataset.index) : -1;
                 if (!Number.isSafeInteger(index) || index < 0) {
-                    window.updateHelperText('请先选中要删除的封包');
+                    window.updateHelperText('Vui lòng chọn gói tin cần xóa trước');
                     return;
                 }
                 if (!window.chrome || !window.chrome.webview || !window.chrome.webview.postMessage) {
-                    window.updateHelperText('当前环境无法删除封包');
+                    window.updateHelperText('Môi trường hiện tại không thể xóa gói tin');
                     return;
                 }
                 setPacketDeletePending(true);
@@ -204,7 +204,7 @@
                     window.chrome.webview.postMessage({ type: 'delete_selected_packets', indices: [index] });
                 } catch (error) {
                     setPacketDeletePending(false);
-                    window.updateHelperText('无法提交封包删除请求');
+                    window.updateHelperText('Không thể gửi yêu cầu xóa gói tin');
                 }
             });
         }
@@ -283,7 +283,7 @@
                 try {
                     window.chrome.webview.postMessage('clear_packets');
                 } catch (error) {
-                    window.updateHelperText('无法提交封包清空请求');
+                    window.updateHelperText('Không thể gửi yêu cầu xóa toàn bộ gói tin');
                     return;
                 }
                 document.getElementById('packet-list-items').replaceChildren();

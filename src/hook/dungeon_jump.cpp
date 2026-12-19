@@ -44,8 +44,8 @@ BOOL SendDungeonJumpLayerPacket(int layer) {
                               DungeonJump::JUMP_LAYER_BACK, 3000);
     
     if (result) {
-        wchar_t msg[256];
-        swprintf_s(msg, L"副本跳层：发送跳层请求到第%d层", layer);
+        wchar_t msg[512];
+        swprintf_s(msg, L"Nhảy tầng phó bản: Đã gửi yêu cầu nhảy đến tầng %d", layer);
         UIBridge::Instance().UpdateHelperText(msg);
     }
     
@@ -98,7 +98,7 @@ BOOL SendCompleteJumpPacket() {
                              DungeonJump::COMPLETE_JUMP_BACK, 3000);
     
     if (result) {
-        UIBridge::Instance().UpdateHelperText(L"副本跳层：完成跳层操作");
+        UIBridge::Instance().UpdateHelperText(L"Nhảy tầng phó bản: Hoàn tất thao tác nhảy tầng");
     }
     
     return result;
@@ -165,7 +165,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     };
     
     // 跳层开始
-    UIBridge::Instance().UpdateHelperText(L"跳层开始");
+    UIBridge::Instance().UpdateHelperText(L"Bắt đầu nhảy tầng");
     
     // 查询妖怪背包
     if (cancelled() || !SendQueryMonsterPacket()) return;
@@ -247,7 +247,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     }
     
     // 跳层完成
-    if (!cancelled()) UIBridge::Instance().UpdateHelperText(L"跳层完成");
+    if (!cancelled()) UIBridge::Instance().UpdateHelperText(L"Nhảy tầng hoàn tất");
     
     // 清理和恢复流程（无提示）
 CLEANUP:

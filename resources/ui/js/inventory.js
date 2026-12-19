@@ -2,12 +2,31 @@
         window.currentMonsterData = { monsters: [] };
         window.selectedMonsterIndex = -1;
 
+        function escapeInventoryHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         // 性格名称映射
         const geniusNames = {
-            1: '固执', 2: '保守', 3: '胆小', 4: '开朗', 5: '勇敢',
-            6: '冷静', 7: '慎重', 8: '淘气', 9: '孤僻', 10: '调皮',
-            11: '急躁', 12: '天真', 13: '温顺', 14: '慎重', 15: '浮躁',
-            16: '认真', 17: '坦率', 18: '实干', 19: '害羞', 20: '保守'
+            1: 'Cố chấp', 2: 'Bảo thủ', 3: 'Nhút nhát', 4: 'Vui vẻ', 5: 'Dũng cảm',
+            6: 'Bình tĩnh', 7: 'Thận trọng', 8: 'Tinh nghịch', 9: 'Cô độc', 10: 'Nghịch ngợm',
+            11: 'Nóng nảy', 12: 'Ngây thơ', 13: 'Hiền lành', 14: 'Thận trọng', 15: 'Bốc đồng',
+            16: 'Nghiêm túc', 17: 'Thẳng thắn', 18: 'Thực tế', 19: 'Ngại ngùng', 20: 'Bảo thủ'
+        };
+
+        const shortAptitudeMap = {
+            'Chưa rõ tư chất': 'Chưa rõ',
+            'Bình thường': 'Thường',
+            'Ngọc thô': 'Ngọc thô',
+            'Bách lý thiêu nhất': '1/100',
+            'Thiên tải nan phùng': 'Hiếm',
+            'Vạn chúng chú mục': 'Cực hiếm',
+            'Tuyệt đại yêu vương': 'Yêu vương'
         };
 
         /**
@@ -27,10 +46,10 @@
                     window.selectMonster(index, false);
                 } else {
                     const detail = document.getElementById('monster-detail');
-                    if (detail) detail.innerHTML = '<div class="flat-empty">点击左侧妖怪查看详情</div>';
+                    if (detail) detail.innerHTML = '<div class="flat-empty">Chọn yêu quái bên trái để xem chi tiết</div>';
                 }
             } catch (e) {
-                console.error('解析妖怪数据失败:', e);
+                console.error('Phân tích dữ liệu yêu quái thất bại:', e);
             }
         };
 
@@ -45,7 +64,7 @@
 
             listContainer.innerHTML = '';
             if (!monsters || monsters.length === 0) {
-                listContainer.innerHTML = '<div class="flat-empty">暂无妖怪数据，请打开游戏妖怪背包</div>';
+                listContainer.innerHTML = '<div class="flat-empty">Chưa có dữ liệu yêu quái, vui lòng mở Túi Yêu Quái trong game</div>';
                 if (countElement) countElement.textContent = '0';
                 return;
             }
@@ -58,39 +77,42 @@
                 row.onclick = () => window.selectMonster(index);
 
                 // 获取性格名称
-                const geniusName = monster.geniusName || geniusNames[monster.geniusType] || '平衡';
+                const geniusName = monster.geniusName || geniusNames[monster.geniusType] || 'Cân bằng';
 
                 // 获取资质名称
-                const aptitudeName = monster.aptitudeName || '未知';
+                const aptitudeName = monster.aptitudeName || 'Chưa rõ';
 
                 // 获取性别名称
-                const sexNames = ['未知', '雌', '雄', '无'];
-                const sexName = sexNames[monster.sex] || '未知';
+                const sexNames = ['Chưa rõ', 'Cái', 'Đực', 'Không'];
+                const sexName = sexNames[monster.sex] || 'Chưa rõ';
                 const sexColor = monster.sex === 1 ? '#d13438' : (monster.sex === 2 ? '#0078d4' : 'var(--color-text-secondary)');
 
                 // 格式化技能列表 - 显示所有技能，用/分隔
                 let skillNames = '';
                 if (monster.skills && monster.skills.length > 0) {
-                    skillNames = monster.skills.map(s => s.name || ('技能' + s.id)).join(' / ');
+                    skillNames = monster.skills.map(s => s.name || ('Kỹ năng ' + s.id)).join(' / ');
                 } else {
-                    skillNames = '无';
+                    skillNames = 'Không';
                 }
 
                 // 判断是否首发
                 const isFirst = monster.isfirst === 1;
                 const nameStyle = isFirst ? 'color: var(--color-primary); font-weight: 600;' : 'color: var(--color-text-primary);';
-                const firstBadge = isFirst ? '<span style="background: var(--color-primary); color: white; padding: 0 2px; border-radius: 2px; font-size: 7px; margin-right: 2px;">首</span>' : '';
+                const firstBadge = isFirst ? '<span style="background: var(--color-primary); color: white; padding: 0 2px; border-radius: 2px; font-size: 7px; margin-right: 2px;">Đầu</span>' : '';
 
-                // 系别颜色
+                // 系别颜色（兼容越南语与 4399 原始中文系别）
                 const elemColor = {
+                    'Kim': '#b8860b', 'Mộc': '#2e7d32', 'Thủy': '#1565c0', 'Hỏa': '#d84315', 'Thổ': '#795548',
+                    'Yêu': '#7b1fa2', 'Ma': '#4a148c', 'Độc': '#558b2f', 'Thánh': '#b8860b', 'Dực': '#4f86c6',
+                    'Lôi': '#c9a227', 'Ảo': '#ab47bc', 'Quái': '#616161', 'Phong': '#00838f', 'Linh': '#00897b',
                     '金': '#b8860b', '木': '#2e7d32', '水': '#1565c0', '火': '#d84315', '土': '#795548',
                     '妖': '#7b1fa2', '魔': '#4a148c', '毒': '#558b2f', '圣': '#b8860b', '翼': '#4f86c6',
                     '雷': '#c9a227', '幻': '#ab47bc', '怪': '#616161', '风': '#00838f', '灵': '#00897b'
                 };
                 const typeColor = elemColor[monster.typeName] || 'var(--color-text-primary)';
 
-                // 简化资质名称显示（取前2字）
-                const shortAptitude = aptitudeName.length > 2 ? aptitudeName.substring(0, 2) : aptitudeName;
+                // 简化资质名称显示
+                const shortAptitude = shortAptitudeMap[aptitudeName] || aptitudeName;
 
                 // 构建资质数值显示（顺序：体力/攻击/防御/法术/抗性/速度）
                 // geniusList顺序：攻击[0]/防御[1]/法术[2]/抗性[3]/体力[4]/速度[5]
@@ -102,20 +124,27 @@
                     const mag = monster.geniusList[2].value;     // 法术
                     const res = monster.geniusList[3].value;     // 抗性
                     const spd = monster.geniusList[5].value;     // 速度
-                    aptitudeDisplay = `${shortAptitude} 体${hp}/攻${atk}/防${def}/法${mag}/抗${res}/速${spd}`;
+                    aptitudeDisplay = `${shortAptitude} HP${hp}/Công${atk}/Thủ${def}/Pháp${mag}/Kháng${res}/Tốc${spd}`;
                 }
+
+                const safeMonsterName = escapeInventoryHtml(monster.name || 'Chưa rõ');
+                const safeTypeName = escapeInventoryHtml(monster.typeName || 'Chưa rõ');
+                const safeGeniusName = escapeInventoryHtml(geniusName);
+                const safeAptitudeName = escapeInventoryHtml(aptitudeName);
+                const safeAptitudeDisplay = escapeInventoryHtml(aptitudeDisplay);
+                const safeSkillNames = escapeInventoryHtml(skillNames);
 
                 row.innerHTML = `
                     <span style="text-align: center; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums;">${index + 1}</span>
-                    <span style="text-align: center; ${nameStyle}" title="${monster.name || '未知'}">${firstBadge}${monster.name || '未知'}</span>
+                    <span style="text-align: center; ${nameStyle}" title="${safeMonsterName}">${firstBadge}${safeMonsterName}</span>
                     <span style="text-align: center; color: var(--color-text-tertiary); font-size: 8.5px;">${monster.iid || 0}</span>
                     <span style="text-align: center; color: ${sexColor};">${sexName}</span>
                     <span style="text-align: center;">${monster.level || 1}</span>
                     <span style="text-align: center; color: #d13438; font-variant-numeric: tabular-nums;">${monster.hp || 0}</span>
-                    <span style="text-align: center; color: ${typeColor}; font-weight: 500;">${monster.typeName || '未知'}</span>
-                    <span style="text-align: center; color: #8e44ad;">${geniusName}</span>
-                    <span style="text-align: center; color: #c26a00; font-size: 8px;" title="${aptitudeName}">${aptitudeDisplay}</span>
-                    <span style="color: var(--color-text-secondary); padding-left: 2px;" title="${skillNames}">${skillNames}</span>
+                    <span style="text-align: center; color: ${typeColor}; font-weight: 500;">${safeTypeName}</span>
+                    <span style="text-align: center; color: #8e44ad;">${safeGeniusName}</span>
+                    <span style="text-align: center; color: #c26a00; font-size: 8px;" title="${safeAptitudeName}">${safeAptitudeDisplay}</span>
+                    <span style="color: var(--color-text-secondary); padding-left: 2px;" title="${safeSkillNames}">${safeSkillNames}</span>
                 `;
 
                 listContainer.appendChild(row);
@@ -138,64 +167,71 @@
             const detailContainer = document.getElementById('monster-detail');
             if (!detailContainer) return;
 
-            const geniusName = monster.geniusName || geniusNames[monster.geniusType] || '平衡';
-            const aptitudeName = monster.aptitudeName || '未知';
+            const geniusName = monster.geniusName || geniusNames[monster.geniusType] || 'Cân bằng';
+            const aptitudeName = monster.aptitudeName || 'Chưa rõ';
             const isFirst = monster.isfirst === 1;
 
             // 获取性别
-            const sexNames = ['未知', '雌', '雄', '无'];
-            const sexName = sexNames[monster.sex] || '未知';
+            const sexNames = ['Chưa rõ', 'Cái', 'Đực', 'Không'];
+            const sexName = sexNames[monster.sex] || 'Chưa rõ';
 
             // 构建技能列表
             let skillsHtml = '';
             if (monster.skills && monster.skills.length > 0) {
                 monster.skills.forEach(skill => {
-                    skillsHtml += `<div class="skill-row"><div>${skill.name || ('技能' + skill.id)}</div><div>${skill.pp || 0}/${skill.maxPp || 0}</div></div>`;
+                    const safeSkillName = escapeInventoryHtml(skill.name || ('Kỹ năng ' + skill.id));
+                    skillsHtml += `<div class="skill-row"><div>${safeSkillName}</div><div>${skill.pp || 0}/${skill.maxPp || 0}</div></div>`;
                 });
             } else {
-                skillsHtml = '<div class="flat-empty">无技能数据</div>';
+                skillsHtml = '<div class="flat-empty">Không có dữ liệu kỹ năng</div>';
             }
 
             // 构建灵玉列表
             let symmHtml = '';
             if (monster.symmList && monster.symmList.length > 0) {
                 monster.symmList.forEach(symm => {
-                    symmHtml += `<span class="mb-chip">${symm.name || ('灵玉' + symm.id)}</span>`;
+                    const safeSymmName = escapeInventoryHtml(symm.name || ('Linh Ngọc ' + symm.id));
+                    symmHtml += `<span class="mb-chip">${safeSymmName}</span>`;
                 });
             } else {
-                symmHtml = '<span style="color: var(--color-text-tertiary);">无</span>';
+                symmHtml = '<span style="color: var(--color-text-tertiary);">Không</span>';
             }
+
+            const safeMonsterName = escapeInventoryHtml(monster.name || 'Chưa rõ');
+            const safeTypeName = escapeInventoryHtml(monster.typeName || 'Chưa rõ');
+            const safeGeniusName = escapeInventoryHtml(geniusName);
+            const safeAptitudeName = escapeInventoryHtml(aptitudeName);
 
             const expPct = monster.needExp > 0 ? Math.min(100, Math.round((monster.exp || 0) * 100 / monster.needExp)) : 0;
             detailContainer.innerHTML = `
                 <div style="display: flex; align-items: baseline; gap: 4px;">
-                    <span style="font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: ${isFirst ? 'var(--color-primary)' : 'var(--color-text-primary)'};">${monster.name || '未知'}</span>
-                    ${isFirst ? '<span class="badge badge-success" style="padding: 0 4px; font-size: 8px;">首发</span>' : ''}
+                    <span style="font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: ${isFirst ? 'var(--color-primary)' : 'var(--color-text-primary)'};">${safeMonsterName}</span>
+                    ${isFirst ? '<span class="badge badge-success" style="padding: 0 4px; font-size: 8px;">Ra đầu</span>' : ''}
                     <span style="margin-left: auto; flex: none; font-size: 8.5px; color: var(--color-text-tertiary);">Lv${monster.level || 1}</span>
                 </div>
                 <div style="display: flex; gap: 4px; font-size: 8.5px; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden;">
-                    <span style="overflow: hidden; text-overflow: ellipsis;">${monster.typeName || '未知'} · ${sexName} · ${geniusName} · ${aptitudeName}</span>
-                    <span style="margin-left: auto; flex: none; font-variant-numeric: tabular-nums;">经验 ${expPct}%</span>
+                    <span style="overflow: hidden; text-overflow: ellipsis;">${safeTypeName} · ${sexName} · ${safeGeniusName} · ${safeAptitudeName}</span>
+                    <span style="margin-left: auto; flex: none; font-variant-numeric: tabular-nums;">EXP ${expPct}%</span>
                 </div>
                 <div style="margin-top: 1px; font-size: 8px; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; opacity: 0.85;">
                     ID ${monster.iid || 0} / ${monster.id || 0}
                 </div>
 
-                <div class="mb-sec">基础属性</div>
+                <div class="mb-sec">Thuộc tính cơ bản</div>
                 <div class="mb-kv three">
-                    <div><span class="bp-k">血量</span><span class="bp-v" style="color: #d13438;">${monster.hp || 0}</span></div>
-                    <div><span class="bp-k">攻击</span><span class="bp-v" style="color: #c26a00;">${monster.attack || 0}</span></div>
-                    <div><span class="bp-k">防御</span><span class="bp-v" style="color: #2f6fb5;">${monster.defence || 0}</span></div>
-                    <div><span class="bp-k">法术</span><span class="bp-v" style="color: #8e44ad;">${monster.magic || 0}</span></div>
-                    <div><span class="bp-k">抗性</span><span class="bp-v" style="color: #12876f;">${monster.resistance || 0}</span></div>
-                    <div><span class="bp-k">速度</span><span class="bp-v" style="color: #2e7d32;">${monster.speed || 0}</span></div>
+                    <div><span class="bp-k">Máu</span><span class="bp-v" style="color: #d13438;">${monster.hp || 0}</span></div>
+                    <div><span class="bp-k">Tấn công</span><span class="bp-v" style="color: #c26a00;">${monster.attack || 0}</span></div>
+                    <div><span class="bp-k">Phòng thủ</span><span class="bp-v" style="color: #2f6fb5;">${monster.defence || 0}</span></div>
+                    <div><span class="bp-k">Pháp thuật</span><span class="bp-v" style="color: #8e44ad;">${monster.magic || 0}</span></div>
+                    <div><span class="bp-k">Kháng tính</span><span class="bp-v" style="color: #12876f;">${monster.resistance || 0}</span></div>
+                    <div><span class="bp-k">Tốc độ</span><span class="bp-v" style="color: #2e7d32;">${monster.speed || 0}</span></div>
                 </div>
 
 
-                <div class="mb-sec">资质 · ${aptitudeName}</div>
+                <div class="mb-sec">Tư chất · ${safeAptitudeName}</div>
                 <div class="mb-kv three">
                     ${(() => {
-                        if (!monster.geniusList || monster.geniusList.length === 0) return '<div style="color: var(--color-text-tertiary);">无资质数据</div>';
+                        if (!monster.geniusList || monster.geniusList.length === 0) return '<div style="color: var(--color-text-tertiary);">Không có dữ liệu tư chất</div>';
                         const starColors = ['', '#9e9e9e', '#4caf50', '#2196f3', '#9c27b0', '#ff9800'];
                         // geniusList顺序：攻击[0]/防御[1]/法术[2]/抗性[3]/体力[4]/速度[5]
                         // 显示顺序：体力/攻击/防御/法术/抗性/速度
@@ -203,18 +239,19 @@
                         return displayOrder.map(idx => {
                             const g = monster.geniusList[idx];
                             const level = g.level - 1; // 星级1-5（减1）
-                            return `<div title="${g.name} Lv${g.level}">
-                                <span class="bp-k">${g.name}</span>
+                            const safeStatName = escapeInventoryHtml(g.name);
+                            return `<div title="${safeStatName} Lv${g.level}">
+                                <span class="bp-k">${safeStatName}</span>
                                 <span class="bp-v" style="color: ${starColors[level] || 'var(--color-text-primary)'};">${g.value}</span>
                             </div>`;
                         }).join('');
                     })()}
                 </div>
 
-                <div class="mb-sec">技能 <span style="margin-left: auto;">${monster.skills ? monster.skills.length : 0} 个</span></div>
+                <div class="mb-sec">Kỹ năng <span style="margin-left: auto;">${monster.skills ? monster.skills.length : 0} chiêu</span></div>
                 ${skillsHtml}
 
-                <div class="mb-sec">灵玉 <span style="margin-left: auto;">${monster.symmList ? monster.symmList.length : 0} 个</span></div>
+                <div class="mb-sec">Linh Ngọc <span style="margin-left: auto;">${monster.symmList ? monster.symmList.length : 0} viên</span></div>
                 <div style="display: flex; flex-wrap: wrap;">${symmHtml}</div>
             `;        };
 
@@ -242,7 +279,7 @@
                 window.chrome.webview.postMessage({
                     type: 'refresh_pack_items'
                 });
-                window.updateHelperText('正在刷新背包...');
+                window.updateHelperText('Đang làm mới túi đồ...');
             }
         };
 
@@ -288,11 +325,11 @@
             // 更新选中提示
             const hintEl = document.getElementById('selected-item-hint');
             if (hintEl) {
-                hintEl.innerHTML = '<span style="color: var(--color-primary);">✓</span> ' + itemName +
-                    ' <span style="color: ' + valueColor + ';">+' + value + typeText + '</span>';
+                hintEl.innerHTML = '<span style="color: var(--color-primary);">✓</span> ' + escapeInventoryHtml(itemName) +
+                    ' <span style="color: ' + valueColor + ';">+' + escapeInventoryHtml(value) + typeText + '</span>';
             }
 
-            window.updateHelperText('已选择: ' + itemName + ' (效果: +' + value + typeText + ')');
+            window.updateHelperText('Đã chọn: ' + itemName + ' (Hiệu ứng: +' + value + typeText + ')');
         };
 
         /**
@@ -300,7 +337,7 @@
          */
         window.buySelectedItem = function() {
             if (!window.selectedItemId) {
-                window.updateHelperText('请先选择要购买的道具');
+                window.updateHelperText('Vui lòng chọn vật phẩm cần mua trước');
                 return;
             }
 
@@ -308,7 +345,7 @@
             const rawCount = countInput ? countInput.value.trim() : '';
             const count = Number(rawCount);
             if (!/^[0-9]+$/.test(rawCount) || !Number.isSafeInteger(count) || count < 1 || count > 99) {
-                window.updateHelperText('请输入 1–99 的整数数量');
+                window.updateHelperText('Vui lòng nhập số lượng nguyên từ 1–99');
                 return;
             }
 
@@ -318,7 +355,7 @@
                     itemId: window.selectedItemId,
                     count: count
                 });
-                window.updateHelperText('正在购买: ' + window.selectedItemName + ' x' + count);
+                window.updateHelperText('Đang mua: ' + window.selectedItemName + ' x' + count);
             }
         };
 
@@ -327,7 +364,7 @@
          */
         window.useSelectedItem = function() {
             if (!window.selectedItemId) {
-                window.updateHelperText('请先选择要使用的道具');
+                window.updateHelperText('Vui lòng chọn vật phẩm cần dùng trước');
                 return;
             }
 
@@ -336,6 +373,6 @@
                     type: 'use_item',
                     itemId: window.selectedItemId
                 });
-                window.updateHelperText('正在使用: ' + window.selectedItemName);
+                window.updateHelperText('Đang dùng: ' + window.selectedItemName);
             }
         };

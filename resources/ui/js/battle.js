@@ -6,26 +6,50 @@
          */
         // 状态名压缩：'速度提升3级' -> '速↑3'，'防御力下降' -> '防↓'，'攻击力提升' -> '攻↑'
         const BUF_STAT_LABELS = {
-            '攻击力': '攻', '攻击': '攻', '防御力': '防', '防御': '防',
-            '速度': '速', '命中率': '命中', '命中': '命中', '暴击': '暴击',
-            '法术': '法', '抗性': '抗', '体力': '体'
+            // 4399 XML Chinese stat keys (fallback for raw bufInfo.xml)
+            '攻击力': 'Công', '攻击': 'Công', '防御力': 'Thủ', '防御': 'Thủ',
+            '速度': 'Tốc', '命中率': 'C.Xác', '命中': 'C.Xác', '暴击': 'B.Kích',
+            '法术': 'Pháp', '抗性': 'Kháng', '体力': 'HP',
+            // Vietnamese stat keys (lowercase normalized)
+            'tấn công': 'Công', 'phòng thủ': 'Thủ', 'tốc độ': 'Tốc',
+            'chính xác': 'C.Xác', 'bạo kích': 'B.Kích', 'pháp thuật': 'Pháp',
+            'kháng tính': 'Kháng', 'thể lực': 'HP'
         };
 
         function simplifyBufName(name, round) {
-            if (!name) return '状态';
+            if (!name) return 'Trạng thái';
 
-            let text = String(name).replace(/\s+/g, '');
-            const m = text.match(/^(攻击力|防御力|命中率|攻击|防御|速度|命中|暴击|法术|抗性|体力)(提升|下降|降低)(\d+)?级?/);
-            if (m) {
-                const label = BUF_STAT_LABELS[m[1]] || m[1];
-                const arrow = m[2] === '提升' ? '↑' : '↓';
-                const lv = m[3] ? Number(m[3]) : 0;
+            const trimmed = String(name).trim().replace(/\s+/g, ' ');
+            const compact = trimmed.replace(/\s+/g, '');
+            let text = trimmed;
+
+            const mZh = compact.match(/^(攻击力|防御力|命中率|攻击|防御|速度|命中|暴击|法术|抗性|体力)(提升|下降|降低)(\d+)?级?/);
+            const mVi = !mZh && trimmed.match(/^(tấn công|phòng thủ|tốc độ|chính xác|bạo kích|pháp thuật|kháng tính|thể lực)\s*(tăng|giảm)\s*(\d+)?\s*(?:cấp|bậc)?$/i);
+            const mViPrefix = !mZh && !mVi && trimmed.match(/^(tăng|giảm)\s*(tấn công|phòng thủ|tốc độ|chính xác|bạo kích|pháp thuật|kháng tính|thể lực)\s*(\d+)?\s*(?:cấp|bậc)?$/i);
+
+            if (mZh) {
+                const label = BUF_STAT_LABELS[mZh[1]] || mZh[1];
+                const arrow = mZh[2] === '提升' ? '↑' : '↓';
+                const lv = mZh[3] ? Number(mZh[3]) : 0;
                 // 属性增减状态在游戏里固定是 1~6 级，超出范围一律视为异常值，不显示数字。
+                text = label + arrow + (lv >= 1 && lv <= 6 ? String(lv) : '');
+            } else if (mVi) {
+                const label = BUF_STAT_LABELS[mVi[1].toLowerCase()] || mVi[1];
+                const arrow = mVi[2].toLowerCase() === 'tăng' ? '↑' : '↓';
+                const lv = mVi[3] ? Number(mVi[3]) : 0;
+                text = label + arrow + (lv >= 1 && lv <= 6 ? String(lv) : '');
+            } else if (mViPrefix) {
+                const label = BUF_STAT_LABELS[mViPrefix[2].toLowerCase()] || mViPrefix[2];
+                const arrow = mViPrefix[1].toLowerCase() === 'tăng' ? '↑' : '↓';
+                const lv = mViPrefix[3] ? Number(mViPrefix[3]) : 0;
                 text = label + arrow + (lv >= 1 && lv <= 6 ? String(lv) : '');
             } else {
                 text = text.replace(/提升|增加/g, '↑')
                            .replace(/下降|降低|减少/g, '↓')
-                           .replace(/级$/, '');
+                           .replace(/级$/, '')
+                           .replace(/(^|\s)tăng(?=\s|\d|$)/gi, '$1↑')
+                           .replace(/(^|\s)giảm(?=\s|\d|$)/gi, '$1↓')
+                           .replace(/\s*cấp$/i, '');
             }
 
             if (round > 0) text += '(' + round + ')';
@@ -90,23 +114,41 @@
         const tag = document.createElement('span');
         tag.className = 'buf-tag';
 
-        // 根据 bufId 判断是增益还是减益
+        // 根据 bufId 判断是增益还是减益（兼容 4399 原始中文 bufInfo.xml 与越南语状态名）
         const buffIds = [2, 9, 17, 24, 29, 33, 34, 59, 95, 36, 37, 46, 45, 62, 9999];
+        const bufName = buf.name || '';
+        const bufNameLower = bufName.toLowerCase();
+        const hasNegZh = bufName.includes('降') || bufName.includes('减');
+        const hasNegVi = bufNameLower.includes('giảm');
         const isBuff = buffIds.includes(buf.bufId) ||
-        (buf.name && (
-        buf.name.includes('攻击') && !buf.name.includes('降') && !buf.name.includes('减') ||
-        buf.name.includes('防御') && !buf.name.includes('降') && !buf.name.includes('减') ||
-        buf.name.includes('速度') && !buf.name.includes('降') && !buf.name.includes('减') ||
-        buf.name.includes('命中') ||
-        buf.name.includes('暴击') ||
-        buf.name.includes('回血') ||
-        buf.name.includes('护盾') ||
-        buf.name.includes('提升')
+        (bufName && (
+        (bufName.includes('攻击') && !hasNegZh) ||
+        (bufName.includes('防御') && !hasNegZh) ||
+        (bufName.includes('速度') && !hasNegZh) ||
+        bufName.includes('命中') ||
+        bufName.includes('暴击') ||
+        bufName.includes('回血') ||
+        bufName.includes('护盾') ||
+        bufName.includes('提升') ||
+        (bufNameLower.includes('tấn công') && !hasNegVi) ||
+        (bufNameLower.includes('phòng thủ') && !hasNegVi) ||
+        (bufNameLower.includes('tốc độ') && !hasNegVi) ||
+        (bufNameLower.includes('pháp thuật') && !hasNegVi) ||
+        (bufNameLower.includes('kháng tính') && !hasNegVi) ||
+        (bufNameLower.includes('thể lực') && !hasNegVi) ||
+        (bufNameLower.includes('chính xác') && !hasNegVi) ||
+        (bufNameLower.includes('bạo kích') && !hasNegVi) ||
+        bufNameLower.includes('hồi máu') ||
+        bufNameLower.includes('khiên') ||
+        bufNameLower.includes('tăng')
         ));
 
-        // 减益关键词
-        const debuffKeywords = ['灼烧', '中毒', '流血', '麻痹', '冰冻', '睡眠', '混乱', '恐惧', '诅咒', '虚弱', '减速', '降低'];
-        const isDebuff = debuffKeywords.some(kw => buf.name && buf.name.includes(kw));
+        // 减益关键词（兼容 4399 原始中文 bufInfo.xml 与越南语状态名）
+        const debuffKeywords = [
+            '灼烧', '中毒', '流血', '麻痹', '冰冻', '睡眠', '混乱', '恐惧', '诅咒', '虚弱', '减速', '降低', '下降',
+            'thiêu đốt', 'trúng độc', 'chảy máu', 'tê liệt', 'đóng băng', 'ngủ', 'hỗn loạn', 'hoảng sợ', 'nguyền rủa', 'suy yếu', 'giảm tốc', 'giảm'
+        ];
+        const isDebuff = debuffKeywords.some(kw => bufName && (bufName.includes(kw) || bufNameLower.includes(kw)));
 
         // 设置样式
         if (isDebuff) {
@@ -138,7 +180,7 @@
         // 构建 tooltip 纯文本：不再拼 HTML，避免 buf.name 里的标记被注入 DOM。
         const tipLines = [];
         if (buf.name) tipLines.push(String(buf.name));
-        if (buf.round > 0) tipLines.push('剩余: ' + buf.round + ' 回合');
+        if (buf.round > 0) tipLines.push('Còn: ' + buf.round + ' lượt');
         // tipString 与名称常常是同一句话（属性增减状态尤其如此），
         // 只有内容不同才追加，避免悬停提示出现两行重复文字。
         const tipText = buf.tipString ? String(buf.tipString).trim() : '';
@@ -179,17 +221,17 @@
         totalWidth += gapCount * gapWidth;
 
         const containerWidth = container.clientWidth;
-        console.log('buf宽度计算 - 总宽度:', totalWidth, '容器宽度:', containerWidth, '标签数量:', tags.length);
+        console.log('Tính chiều rộng buf - tổng:', totalWidth, 'khung:', containerWidth, 'số thẻ:', tags.length);
 
         // 只有当总宽度超过容器宽度时才显示滚动条
         if (totalWidth > containerWidth) {
         container.style.overflowX = 'auto';
         container.classList.add('overflow-auto');
-        console.log('✓ 显示滚动条');
+        console.log('✓ Hiện thanh cuộn');
         } else {
         container.style.overflowX = 'hidden';
         container.classList.remove('overflow-auto');
-        console.log('✓ 隐藏滚动条');
+        console.log('✓ Ẩn thanh cuộn');
         }
         }, 10);  // 延迟10ms确保DOM渲染完成
         }
@@ -281,9 +323,9 @@
         const hp = document.getElementById(prefix + '-hp');
         if (hp) hp.textContent = '0/0';
         const name = document.getElementById(prefix + '-name');
-        if (name) name.textContent = '未知';
+        if (name) name.textContent = 'Chưa rõ';
         const skillList = document.getElementById(prefix + '-skill-list');
-        if (skillList) skillList.innerHTML = '<div class="flat-empty">暂无技能数据</div>';
+        if (skillList) skillList.innerHTML = '<div class="flat-empty">Chưa có dữ liệu kỹ năng</div>';
         const select = document.getElementById(prefix + '-pet-select');
         if (select) select.innerHTML = '<option value="0">' + defaultOptionText + '</option>';
         const bufList = document.getElementById(prefix + '-buf-list');
@@ -361,7 +403,7 @@
         if (skills.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'flat-empty';
-        empty.textContent = '暂无技能数据';
+        empty.textContent = 'Chưa có dữ liệu kỹ năng';
         container.appendChild(empty);
         return;
         }
@@ -369,7 +411,7 @@
         const row = document.createElement('div');
         row.className = 'skill-row';
         const name = document.createElement('div');
-        name.textContent = skill.name || ('技能' + skill.id);
+        name.textContent = skill.name || ('Kỹ năng ' + skill.id);
         const pp = document.createElement('div');
         pp.textContent = skill.pp + '/' + skill.maxPp;
         row.appendChild(name);
@@ -391,7 +433,7 @@
         pets.forEach((pet, i) => {
         const option = document.createElement('option');
         option.value = String(i);
-        option.textContent = pet.name || ('妖怪' + pet.spiritId);
+        option.textContent = pet.name || ('Yêu quái ' + pet.spiritId);
         if (i === index) option.selected = true;
         select.appendChild(option);
         });
@@ -410,7 +452,7 @@
         const hp = document.getElementById(prefix + '-hp');
         if (hp) hp.textContent = active.hp + '/' + active.maxHp;
         const name = document.getElementById(prefix + '-name');
-        if (name) name.textContent = active.name || ('妖怪' + active.spiritId);
+        if (name) name.textContent = active.name || ('Yêu quái ' + active.spiritId);
         renderBattleSkillList(document.getElementById(prefix + '-skill-list'), pets, idx);
         const bufList = document.getElementById(prefix + '-buf-list');
         if (bufList) renderBufList(active.bufArr, bufList);
@@ -435,13 +477,13 @@
         // 迟到的旧会话清空包不能把新一场已经画好的面板擦掉。
         // sessionId=0 是本地兜底清空，没有会话信息，按调用方意图直接清。
         if (sid > 0 && sid < window._battleSessionId) {
-        console.warn('[Battle] 忽略旧会话清空', sid, window._battleSessionId);
+        console.warn('[Battle] Bỏ qua lệnh xóa phiên cũ', sid, window._battleSessionId);
         return;
         }
         if (sid > 0) window._battleSessionId = Math.max(window._battleSessionId, sid);
         window._battleData = null;
-        clearBattleSide('my', '妖怪1');
-        clearBattleSide('other', '敌方妖怪1');
+        clearBattleSide('my', 'Yêu quái 1');
+        clearBattleSide('other', 'Yêu quái địch 1');
         };
 
         /**
@@ -455,7 +497,7 @@
         const data = BattleUiModel.normalize(raw);
         // 旧会话的迟到包不能把新一场/已清空的面板重新点亮。
         if (data.sessionId > 0 && data.sessionId < window._battleSessionId) {
-        console.warn('[Battle] 忽略旧会话数据', data.sessionId, window._battleSessionId);
+        console.warn('[Battle] Bỏ qua dữ liệu phiên cũ', data.sessionId, window._battleSessionId);
         return;
         }
         if (data.sessionId > 0) window._battleSessionId = data.sessionId;
@@ -466,8 +508,8 @@
         }
 
         window._battleData = data;
-        renderBattleSide('my', data.myPets, data.myActiveIndex, '妖怪1');
-        renderBattleSide('other', data.otherPets, data.otherActiveIndex, '敌方妖怪1');
+        renderBattleSide('my', data.myPets, data.myActiveIndex, 'Yêu quái 1');
+        renderBattleSide('other', data.otherPets, data.otherActiveIndex, 'Yêu quái địch 1');
         };
 
         (function() {

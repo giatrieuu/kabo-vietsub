@@ -783,9 +783,9 @@ void ProcessRoundStart(const GamePacket& packet) {
     BattleSession::Instance().Replace(std::move(next));
     PublishSnapshot();
     BattleActivity::NotifyRoundStart();
-    SendJson(L"回合开始", L"{\"round\":" + std::to_wstring(roundNumber) +
+    SendJson(L"Bắt đầu hiệp", L"{\"round\":" + std::to_wstring(roundNumber) +
              L",\"params\":" + std::to_wstring(params) + L"}");
-    SendPrompt(L"回合开始", L"第" + std::to_wstring(roundNumber) + L"回合开始");
+    SendPrompt(L"Bắt đầu hiệp", L"Bắt đầu hiệp " + std::to_wstring(roundNumber));
     return;
 }
 
@@ -812,10 +812,10 @@ void ProcessChangeRound(const GamePacket& packet) {
     BattleSession::Instance().Replace(std::move(next));
     PublishSnapshot();
     BattleActivity::NotifyRoundStart();
-    SendJson(L"回合开始", L"{\"changeCount\":" + std::to_wstring(params) +
+    SendJson(L"Bắt đầu hiệp", L"{\"changeCount\":" + std::to_wstring(params) +
              L",\"round\":" + std::to_wstring(roundNumber) +
              L",\"waitTime\":" + std::to_wstring(waitTime) + L"}");
-    SendPrompt(L"回合开始", L"进入换宠回合，等待" + std::to_wstring(waitTime) + L"毫秒");
+    SendPrompt(L"Bắt đầu hiệp", L"Vào hiệp đổi Yêu quái, chờ " + std::to_wstring(waitTime) + L"ms");
     return;
 }
 
@@ -863,8 +863,8 @@ void ProcessBuf(const GamePacket& packet) {
     BattleSession::Instance().Replace(std::move(next));
     PublishSnapshot();
 
-    const wchar_t* eventType = buf.addOrRemove == BufDataType::BUF_TYPE_4 ? L"战斗血量事件" :
-                                (buf.addOrRemove == BufDataType::BUF_TYPE_5 ? L"战斗恢复事件" : L"战斗状态");
+    const wchar_t* eventType = buf.addOrRemove == BufDataType::BUF_TYPE_4 ? L"Sự kiện HP chiến đấu" :
+                                (buf.addOrRemove == BufDataType::BUF_TYPE_5 ? L"Sự kiện hồi phục chiến đấu" : L"Trạng thái chiến đấu");
     SendJson(eventType,
              L"{\"addOrRemove\":" + std::to_wstring(buf.addOrRemove) +
              L",\"bufId\":" + std::to_wstring(buf.bufId) +
@@ -875,14 +875,14 @@ void ProcessBuf(const GamePacket& packet) {
              L",\"param4\":" + std::to_wstring(buf.param4) + L"}");
     std::wstring prompt;
     if (buf.addOrRemove == BufDataType::BUF_TYPE_0) {
-        prompt = targetName + L"移除状态：" + buf.name;
+        prompt = targetName + L" mất trạng thái: " + buf.name;
     } else if (buf.addOrRemove == BufDataType::BUF_TYPE_4) {
-        prompt = targetName + L"发生血量变化：" + buf.name;
+        prompt = targetName + L" thay đổi HP: " + buf.name;
     } else if (buf.addOrRemove == BufDataType::BUF_TYPE_5) {
-        prompt = targetName + L"恢复状态：" + buf.name;
+        prompt = targetName + L" hồi phục trạng thái: " + buf.name;
     } else {
-        prompt = targetName + L"状态变化：" + buf.name;
-        if (buf.round > 0) prompt += L"（" + std::to_wstring(buf.round) + L"回合）";
+        prompt = targetName + L" thay đổi trạng thái: " + buf.name;
+        if (buf.round > 0) prompt += L" (" + std::to_wstring(buf.round) + L" hiệp)";
     }
     SendPrompt(eventType, prompt);
     return;
@@ -901,9 +901,9 @@ void ProcessBufRemoval(const GamePacket& packet) {
     RemoveBattleBufFromBattle(next, defId, bufId);
     BattleSession::Instance().Replace(std::move(next));
     PublishSnapshot();
-    SendJson(L"战斗状态", L"{\"addOrRemove\":0,\"bufId\":" + std::to_wstring(bufId) +
+    SendJson(L"Trạng thái chiến đấu", L"{\"addOrRemove\":0,\"bufId\":" + std::to_wstring(bufId) +
              L",\"defId\":" + std::to_wstring(defId) + L"}");
-    SendPrompt(L"战斗状态", targetName + L"移除状态：" + bufName);
+    SendPrompt(L"Trạng thái chiến đấu", targetName + L" mất trạng thái: " + bufName);
     return;
 }
 
@@ -925,15 +925,15 @@ void ProcessBufs(const GamePacket& packet) {
             !reader.ReadI32(buf.param2)) return;
         buf.name = GetBufName(buf.bufId, buf.param1, buf.param2);
         buf.tipString = GetBufTipString(buf.bufId, buf.param1, buf.param2);
-        if (!bulkTip.empty()) bulkTip += L"，";
-        bulkTip += EntityLabelBySid(next, buf.defId) + L"：" + buf.name;
+        if (!bulkTip.empty()) bulkTip += L", ";
+        bulkTip += EntityLabelBySid(next, buf.defId) + L": " + buf.name;
         ApplyBattleBufToBattle(next, buf.defId, buf);
         if (!reader.ReadI32(sid)) return;
     }
     BattleSession::Instance().Replace(std::move(next));
     PublishSnapshot();
-    SendJson(L"战斗状态", L"{\"bulkCount\":" + std::to_wstring(count) + L"}");
-    SendPrompt(L"战斗状态", bulkTip.empty() ? L"状态同步完成" : L"状态同步：" + bulkTip);
+    SendJson(L"Trạng thái chiến đấu", L"{\"bulkCount\":" + std::to_wstring(count) + L"}");
+    SendPrompt(L"Trạng thái chiến đấu", bulkTip.empty() ? L"Đồng bộ trạng thái hoàn tất" : L"Đồng bộ trạng thái: " + bulkTip);
     return;
 }
 
@@ -967,9 +967,9 @@ void ProcessEnd(const GamePacket& packet) {
                  L",\"res\":" + std::to_wstring(results[i].result) + L"}";
     }
     event += L"]}";
-    SendJson(L"战斗结束", event);
-    SendPrompt(L"战斗结束", results.empty() ? L"双方战斗结束" :
-               L"双方战斗结束，服务端返回" + std::to_wstring(results.size()) + L"条结算记录");
+    SendJson(L"Kết thúc chiến đấu", event);
+    SendPrompt(L"Kết thúc chiến đấu", results.empty() ? L"Hai bên kết thúc chiến đấu" :
+               L"Hai bên kết thúc chiến đấu, máy chủ trả về " + std::to_wstring(results.size()) + L" bản ghi tổng kết");
 
     return;
 }
@@ -984,16 +984,16 @@ void ProcessFspk(const GamePacket& packet) {
     if (!reader.ReadI32(fspk.win)) return;
     fspk.hasReward = fspk.win >= 0;
     if (fspk.hasReward && (!reader.ReadI32(fspk.xianli) || !reader.ReadI32(fspk.zhangong))) return;
-    SendJson(L"战斗结算", L"{\"params\":" + std::to_wstring(params) +
+    SendJson(L"Tổng kết chiến đấu", L"{\"params\":" + std::to_wstring(params) +
              L",\"win\":" + std::to_wstring(fspk.win) +
              L",\"xianli\":" + std::to_wstring(fspk.xianli) +
              L",\"zhangong\":" + std::to_wstring(fspk.zhangong) + L"}");
-    std::wstring fspkPrompt = L"战斗结算：胜负标记" + std::to_wstring(fspk.win);
+    std::wstring fspkPrompt = L"Tổng kết chiến đấu: Kết quả " + std::to_wstring(fspk.win);
     if (fspk.hasReward) {
-        fspkPrompt += L"，仙力" + std::to_wstring(fspk.xianli) +
-                      L"，战功" + std::to_wstring(fspk.zhangong);
+        fspkPrompt += L", Tiên Lực " + std::to_wstring(fspk.xianli) +
+                      L", Chiến Công " + std::to_wstring(fspk.zhangong);
     }
-    SendPrompt(L"战斗结算", fspkPrompt);
+    SendPrompt(L"Tổng kết chiến đấu", fspkPrompt);
     return;
 }
 
@@ -1011,11 +1011,11 @@ void ProcessSiteOption(const GamePacket& packet) {
     } else if (params == BufDataType::COMBAT_SITE_DEL) {
         if (!reader.ReadI32(site.id)) return;
     }
-    SendJson(L"战斗场地", L"{\"params\":" + std::to_wstring(params) +
+    SendJson(L"Địa hình chiến đấu", L"{\"params\":" + std::to_wstring(params) +
              L",\"sn\":" + std::to_wstring(site.sn) +
              L",\"id\":" + std::to_wstring(site.id) +
              L",\"round\":" + std::to_wstring(site.round) + L"}");
-    SendPrompt(L"战斗场地", L"战斗场地状态已更新");
+    SendPrompt(L"Địa hình chiến đấu", L"Đã cập nhật trạng thái địa hình chiến đấu");
     return;
 }
 
@@ -1043,10 +1043,10 @@ void ProcessSiteEffect(const GamePacket& packet) {
     BattleSession::Instance().Replace(std::move(next));
 
     PublishSnapshot();
-    SendJson(L"战斗场地", L"{\"params\":1,\"siteId\":" + std::to_wstring(site.siteId) +
+    SendJson(L"Địa hình chiến đấu", L"{\"params\":1,\"siteId\":" + std::to_wstring(site.siteId) +
              L",\"defId\":" + std::to_wstring(buf.defId) +
              L",\"param1\":" + std::to_wstring(buf.param1) + L"}");
-    SendPrompt(L"战斗场地", targetName + L"受到场地效果：" + buf.name);
+    SendPrompt(L"Địa hình chiến đấu", targetName + L" chịu hiệu ứng địa hình: " + buf.name);
     return;
 }
 
@@ -1056,7 +1056,7 @@ void ProcessNetProbe(const GamePacket& packet) {
     BoundedReader reader(data, size);
     int32_t remote = 0, world = 0, gateway = 0;
     if (!reader.ReadI32(remote) || !reader.ReadI32(world) || !reader.ReadI32(gateway)) return;
-    SendJson(L"战斗网络", L"{\"remote\":" + std::to_wstring(remote) +
+    SendJson(L"Mạng chiến đấu", L"{\"remote\":" + std::to_wstring(remote) +
              L",\"world\":" + std::to_wstring(world) +
              L",\"gateway\":" + std::to_wstring(gateway) + L"}");
     return;
@@ -1068,14 +1068,14 @@ void ProcessNetReport(const GamePacket& packet) {
     BoundedReader reader(data, size);
     int32_t report = 0;
     if (!reader.ReadI32(report)) return;
-    SendJson(L"战斗网络", L"{\"report\":" + std::to_wstring(report) + L"}");
+    SendJson(L"Mạng chiến đấu", L"{\"report\":" + std::to_wstring(report) + L"}");
     return;
 }
 
 void ProcessAssociation(const GamePacket& packet) {
     const int32_t params = static_cast<int32_t>(packet.params);
     const size_t size = packet.body.size();
-    SendJson(L"战斗关联", L"{\"opcode\":" + std::to_wstring(packet.opcode) +
+    SendJson(L"Liên kết chiến đấu", L"{\"opcode\":" + std::to_wstring(packet.opcode) +
              L",\"params\":" + std::to_wstring(params) +
              L",\"bodyBytes\":" + std::to_wstring(size) + L"}");
     return;
@@ -1157,7 +1157,7 @@ void ProcessLevelUp(const GamePacket& packet) {
             PublishSnapshot();
         }
     }
-    SendJson(L"战斗升级", L"{\"uniqueId\":" + std::to_wstring(values[kLevelUniqueIdIndex]) +
+    SendJson(L"Thăng cấp chiến đấu", L"{\"uniqueId\":" + std::to_wstring(values[kLevelUniqueIdIndex]) +
              L",\"spiritId\":" + std::to_wstring(values[kLevelSpiritIdIndex]) +
              L",\"level\":" + std::to_wstring(values[kLevelIndex]) +
              L",\"maxHp\":" + std::to_wstring(values[kLevelMaxHpIndex]) +
@@ -1219,7 +1219,7 @@ void ProcessExperience(const GamePacket& packet) {
     }
     int32_t saveExp = 0;
     if (!reader.ReadI32(saveExp)) return;
-    SendJson(L"战斗经验", L"{\"type\":" + std::to_wstring(params) +
+    SendJson(L"Kinh nghiệm chiến đấu", L"{\"type\":" + std::to_wstring(params) +
              L",\"win\":" + std::to_wstring(win) +
              L",\"goods\":" + std::to_wstring(goodsCount) +
              L",\"learnPowers\":" + std::to_wstring(learnCount) +

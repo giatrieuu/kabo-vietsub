@@ -304,8 +304,8 @@ DWORD SendAllPackets(DWORD intervalMs, DWORD loopCount,
                         
                         // 可选：更新进度回调显示counter已更新
                         if (progressCallback) {
-                            char msg[256];
-                            sprintf_s(msg, "[Counter已更新: %u] %s", currentCounter, packetLabels[i].c_str());
+                            char msg[512];
+                            sprintf_s(msg, "[Đã cập nhật Counter: %u] %s", currentCounter, packetLabels[i].c_str());
                             progressCallback(currentLoop, (DWORD)i + 1, msg);
                         }
                     }

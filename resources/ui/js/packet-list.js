@@ -21,7 +21,7 @@
         window.__buildPacketRowHtml = function(item) {
             var index = item[0];
             var isSend = item[1] === 1;
-            var displayDirection = isSend ? '发送' : '接收';
+            var displayDirection = isSend ? 'Gửi' : 'Nhận';
             var hex = window.__escapePacketHtml(item[2]);
             var time = window.__escapePacketHtml(item[3]);
             var label = window.__escapePacketHtml(item[4] || '-');
@@ -131,7 +131,7 @@
 
         // 单条入口保留，供旧的调用点与调试时使用。
         window.addPacketToList = function(index, direction, hex, time, label) {
-            var isSend = (direction === '发送包' || direction === '发送') ? 1 : 0;
+            var isSend = (direction === 'Gói gửi' || direction === 'Gửi' || direction === '发送包' || direction === '发送') ? 1 : 0;
             window.addPacketsToList([[index, isSend, hex, time, label]]);
         };
         window.addPacketToUI = window.addPacketToList; // 兼容性别名

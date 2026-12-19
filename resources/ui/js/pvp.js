@@ -27,5 +27,5 @@
                 };
             }
 
-            renderSpiritRecord('点击右上角按钮查看赠送记录或接收记录。', '等待加载');
+            renderSpiritRecord('Nhấn nút ở góc trên bên phải để xem lịch sử tặng hoặc lịch sử nhận.', 'Đang chờ tải');
         });

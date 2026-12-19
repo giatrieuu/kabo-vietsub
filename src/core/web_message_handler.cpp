@@ -253,14 +253,14 @@ void ParseUInt32Array(const std::wstring& msg, const std::wstring& key, std::vec
 
 void LaunchBackgroundTask(const wchar_t* name, std::function<void()> task) {
     if (!ManagedThread::Start(name, std::move(task))) {
-        SetHelperText(L"后台任务启动失败");
+        SetHelperText(L"Khởi chạy tác vụ nền thất bại");
     }
 }
 
 void HandleSendRawPacketCommand(const std::wstring& msg) {
     const std::wstring hexW = GetJsonValue(msg, L"hex");
     if (hexW.empty()) {
-        SetHelperText(L"封包数据格式错误");
+        SetHelperText(L"Định dạng dữ liệu gói tin không hợp lệ");
         return;
     }
 
@@ -268,7 +268,7 @@ void HandleSendRawPacketCommand(const std::wstring& msg) {
     LaunchBackgroundTask(L"manual_packet", [data = std::move(data)]() {
         const BOOL result = SendPacketBytes(data);
         if (!result) {
-            SetHelperText(L"封包发送失败：未连接到游戏服务器");
+            SetHelperText(L"Gửi gói tin thất bại: Chưa kết nối đến máy chủ trò chơi");
         }
     });
 }
@@ -381,7 +381,7 @@ void HandleQueryMonstersCommand() {
 }
 
 void HandleRefreshPackItemsCommand() {
-    if (!SendReqPackageDataPacket()) SetHelperText(L"背包刷新请求发送失败，保留上次数据");
+    if (!SendReqPackageDataPacket()) SetHelperText(L"Gửi yêu cầu làm mới túi đồ thất bại, giữ lại dữ liệu trước đó");
 }
 
 // 刷新「最新活动」剩余次数：QueryActivityCountsAsync 内部已异步执行，直接调用
@@ -396,7 +396,7 @@ void HandleBuyDiceCommand() {
 void HandleBuyDice18Command() {
     // 买骰子的结果要看服务器回包（operation==6 的 result），不是发包成功就算买到：
     // result: 0=成功 / -1=铜钱不足 / -3=当日已达上限
-    HandleBoolResultCommand(SendBuyDicePacket, L"购买请求已发送", L"购买请求发送失败");
+    HandleBoolResultCommand(SendBuyDicePacket, L"Đã gửi yêu cầu mua", L"Gửi yêu cầu mua thất bại");
 }
 
 void HandleClearPacketListCommand() {
@@ -449,7 +449,7 @@ void HandleStartGomokuCommand(const std::wstring& msg) {
 }
 
 void HandleStopTaskZoneCommand() {
-    HandleActionWithTextCommand(StopEightTrigramsTask, L"任务区已停止");
+    HandleActionWithTextCommand(StopEightTrigramsTask, L"Đã dừng Khu Nhiệm Vụ");
 }
 
 void HandleStartTaskZoneCommand() {
@@ -462,9 +462,9 @@ void HandleQueryHuangchengWeijiTaskProgressCommand(const std::wstring& msg) {
     // USER_TASK_LIST_BACK 回包；在该线程上阻塞会一起卡住回包处理，3 秒必然超时。
     // 结果文案由工作线程自己回显，这里不预设成败。
     if (!QueryTaskZoneUserTaskListProgressAsync(taskId)) {
-        SetHelperText(L"主线任务：读取进度失败");
+        SetHelperText(L"Nhiệm vụ chính tuyến: Đọc tiến độ thất bại");
     } else {
-        SetHelperText(L"主线任务：正在读取进度...");
+        SetHelperText(L"Nhiệm vụ chính tuyến: Đang đọc tiến độ...");
     }
 }
 
@@ -479,12 +479,12 @@ void HandleStartHuangchengWeijiTaskCommand(const std::wstring& msg) {
         [subtaskIds]() {
             return StartHuangchengWeijiTaskAsync(subtaskIds);
         },
-        L"皇城危机：任务区列表已载入",
-        L"皇城危机：请先勾选任务或先进入游戏");
+        L"Khủng Hoảng Hoàng Thành: Đã tải danh sách khu nhiệm vụ",
+        L"Khủng Hoảng Hoàng Thành: Vui lòng chọn nhiệm vụ hoặc vào trò chơi trước");
 }
 
 void HandleStopHuangchengWeijiTaskCommand() {
-    HandleActionWithTextCommand(StopHuangchengWeijiTask, L"皇城危机：已停止");
+    HandleActionWithTextCommand(StopHuangchengWeijiTask, L"Khủng Hoảng Hoàng Thành: Đã dừng");
 }
 
 void HandleQueryShuangTaiMonstersCommand() {
@@ -497,12 +497,12 @@ void HandleStartShuangTaiCommand(const std::wstring& msg) {
         [blockBattle]() {
             return StartOneKeyShuangTaiPacket(blockBattle);
         },
-        L"双台谷刷级已开始，请查看辅助日志",
-        L"双台谷刷级启动失败，请先点击查询按钮获取妖怪数据");
+        L"Đã bắt đầu luyện cấp Song Đài Cốc, vui lòng xem nhật ký hỗ trợ",
+        L"Khởi động luyện cấp Song Đài Cốc thất bại, vui lòng nhấn nút tra cứu để lấy dữ liệu Yêu quái trước");
 }
 
 void HandleStopShuangTaiCommand() {
-    HandleActionWithTextCommand(StopShuangTai, L"双台谷刷级已停止");
+    HandleActionWithTextCommand(StopShuangTai, L"Đã dừng luyện cấp Song Đài Cốc");
 }
 
 void HandleCancelBattlesixMatchCommand() {
@@ -512,8 +512,8 @@ void HandleCancelBattlesixMatchCommand() {
             g_battleSixAuto.SetMatchCount(0);
             return CancelBattleSixMatch();
         },
-        L"万妖盛会：已取消匹配",
-        L"万妖盛会：取消匹配失败");
+        L"Vạn Yêu Thịnh Hội: Đã hủy ghép trận",
+        L"Vạn Yêu Thịnh Hội: Hủy ghép trận thất bại");
 }
 
 void HandleStopHorseCompetitionCommand() {
@@ -532,12 +532,12 @@ void HandleStartHeavenFuruiCommand(const std::wstring& msg) {
         [maxBoxes]() {
             return StartOneKeyHeavenFuruiPacket(maxBoxes);
         },
-        L"福瑞宝箱：开始查找并开箱（每次开箱消耗铜钱）...",
-        L"福瑞宝箱启动失败");
+        L"Rương Phúc Thụy: Bắt đầu tìm và mở rương (mỗi lần mở tốn tiền đồng)...",
+        L"Khởi động Rương Phúc Thụy thất bại");
 }
 
 void HandleStopHeavenFuruiCommand() {
-    HandleActionWithTextCommand(StopHeavenFurui, L"福瑞宝箱：已停止");
+    HandleActionWithTextCommand(StopHeavenFurui, L"Rương Phúc Thụy: Đã dừng");
 }
 
 void HandleClearHijackRulesCommand() {
@@ -551,8 +551,8 @@ void HandleSavePacketListCommand() {
             [filePath]() {
                 return SavePacketListToFile(filePath);
             },
-            L"封包列表已保存",
-            L"保存封包列表失败");
+            L"Đã lưu danh sách gói tin",
+            L"Lưu danh sách gói tin thất bại");
     }
 }
 
@@ -567,13 +567,13 @@ void HandleLoadPacketListCommand() {
                 }
                 return false;
             },
-            L"封包列表已载入（仅发送包）",
-            L"载入封包列表失败");
+            L"Đã tải danh sách gói tin (chỉ gói gửi đi)",
+            L"Tải danh sách gói tin thất bại");
     }
 }
 
 void HandleStopSendCommand() {
-    HandleActionWithTextCommand(StopAutoSend, L"已停止发送封包");
+    HandleActionWithTextCommand(StopAutoSend, L"Đã dừng gửi gói tin");
 }
 
 void HandleEnterBossBattleCommand(const std::wstring& msg) {
@@ -584,11 +584,11 @@ void HandleEnterBossBattleCommand(const std::wstring& msg) {
                 return SendBattlePacket(spiritId, 32, 0);
             },
             [spiritId]() {
-                SetHelperText(L"已发送BOSS战斗封包，ID: " + std::to_wstring(spiritId) + L", useId: 32");
+                SetHelperText(L"Đã gửi gói tin chiến đấu BOSS, ID: " + std::to_wstring(spiritId) + L", useId: 32");
             },
-            L"发送战斗封包失败，未连接到游戏服务器");
+            L"Gửi gói tin chiến đấu thất bại, chưa kết nối đến máy chủ trò chơi");
     } else {
-        SetHelperText(L"无效的对象ID，必须大于10000");
+        SetHelperText(L"ID đối tượng không hợp lệ, phải lớn hơn 10000");
     }
 }
 
@@ -598,27 +598,27 @@ void HandleStartOneKeyCollectCommand(const std::wstring& msg) {
         [flags]() {
             return StartOneKeyCollectPacket(flags);
         },
-        L"一键采集已开始，请查看辅助日志",
-        L"一键采集启动失败，可能已经在运行或未进入游戏");
+        L"Đã bắt đầu thu thập nhanh, vui lòng xem nhật ký hỗ trợ",
+        L"Khởi động thu thập nhanh thất bại, có thể đang chạy hoặc chưa vào trò chơi");
 }
 
 void HandleStartOneKeyXuanttaCommand() {
     HandleBoolResultCommand(
         StartOneKeyTowerPacket,
-        L"一键玄塔已开始，请查看辅助日志",
-        L"一键玄塔启动失败，可能已经在运行或未进入游戏");
+        L"Đã bắt đầu Huyền Tháp nhanh, vui lòng xem nhật ký hỗ trợ",
+        L"Khởi động Huyền Tháp nhanh thất bại, có thể đang chạy hoặc chưa vào trò chơi");
 }
 
 void HandleStartBattleSixAutoMatchCommand(const std::wstring& msg) {
     const std::wstring matchCountStr = GetTrimmedJsonValue(msg, L"matchCount");
     int matchCount = 1;
     TryParseIntInRangeLocal(matchCountStr, 1, 999, 1, matchCount);
-    wchar_t startMsg[128];
-    swprintf_s(startMsg, L"万妖盛会：开始匹配（共%d次）...", matchCount);
+    wchar_t startMsg[512];
+    swprintf_s(startMsg, L"Vạn Yêu Thịnh Hội: Bắt đầu ghép trận (tổng %d lần)...", matchCount);
     SetHelperText(startMsg);
     LaunchBackgroundTask(L"battle_six_start", [matchCount]() {
         if (!StartOneKeyBattleSixPacket(matchCount)) {
-            SetHelperText(L"万妖盛会：启动失败");
+            SetHelperText(L"Vạn Yêu Thịnh Hội: Khởi động thất bại");
         }
     });
 }
@@ -627,27 +627,27 @@ void HandleSetBattleSixAutoBattleEnabledCommand(const std::wstring& msg) {
     const std::wstring enabledStr = GetTrimmedJsonValue(msg, L"enabled");
     const bool enabled = (enabledStr == L"true");
     g_battleSixAuto.SetAutoBattle(enabled);
-    SetHelperText(enabled ? L"万妖盛会：自动战斗已启用" : L"万妖盛会：自动战斗已禁用");
+    SetHelperText(enabled ? L"Vạn Yêu Thịnh Hội: Đã bật tự động chiến đấu" : L"Vạn Yêu Thịnh Hội: Đã tắt tự động chiến đấu");
 }
 
 void HandleStartDungeonJumpCommand(const std::wstring& msg) {
     const std::wstring layerStr = GetTrimmedJsonValue(msg, L"targetLayer");
     int targetLayer = 1;
     TryParseIntInRangeLocal(layerStr, 1, 9999, 1, targetLayer);
-    UpdateDungeonJumpStatus(std::wstring(L"副本跳层：准备跳转到第") + std::to_wstring(targetLayer) + L"层...");
+    UpdateDungeonJumpStatus(std::wstring(L"Nhảy tầng phó bản: Chuẩn bị nhảy đến tầng ") + std::to_wstring(targetLayer) + L"...");
     LaunchBackgroundTask(L"dungeon_jump_start", [targetLayer]() {
         if (!StartOneKeyDungeonJumpPacket(targetLayer)) {
-            UpdateDungeonJumpStatus(L"副本跳层：启动失败");
+            UpdateDungeonJumpStatus(L"Nhảy tầng phó bản: Khởi động thất bại");
         }
     });
 }
 
 void HandleStopDungeonJumpCommand() {
-    UpdateDungeonJumpStatus(StopDungeonJump() ? L"副本跳层：已停止" : L"副本跳层：仍在收尾，请稍后再确认");
+    UpdateDungeonJumpStatus(StopDungeonJump() ? L"Nhảy tầng phó bản: Đã dừng" : L"Nhảy tầng phó bản: Đang hoàn tất, vui lòng xác nhận lại sau");
 }
 
 void HandleHorseCompetitionProgressCommand(HorseProgressPhase phase, const std::wstring& progress) {
-    SetHelperText(std::wstring(L"坐骑大赛：") + progress);
+    SetHelperText(std::wstring(L"Đại hội Thú cưỡi: ") + progress);
 
     const wchar_t* phaseName = L"idle";
     switch (phase) {
@@ -666,12 +666,12 @@ void HandleOneKeyHorseCompetitionWorker() {
     // 启动是否成功只有这里知道（已在运行、状态异常都会返回 FALSE）。
     // 之前不看返回值，界面会先报「已开始」，实际上什么都没跑。
     if (!StartOneKeyHorseCompetitionPacket()) {
-        SetHelperText(L"坐骑大赛启动失败（可能已在运行中）");
+        SetHelperText(L"Khởi động Đại hội Thú cưỡi thất bại (có thể đang chạy)");
     }
 }
 
 void HandleStartOneKeyHorseCompetitionCommand() {
-    SetHelperText(L"正在启动坐骑大赛（临时坐骑）...");
+    SetHelperText(L"Đang khởi động Đại hội Thú cưỡi (thú cưỡi tạm)...");
     SetHorseProgressCallback(HandleHorseCompetitionProgressCommand);
     LaunchBackgroundTask(L"horse_competition_start", HandleOneKeyHorseCompetitionWorker);
 }
@@ -681,40 +681,40 @@ void HandleBuyItemCommand(const std::wstring& msg) {
     constexpr uint32_t kMaxBuyCount = 99;
     uint32_t count = 0;
     if (itemId == 0 || !TryParseUInt32(GetTrimmedJsonValue(msg, L"count"), count) || count == 0 || count > kMaxBuyCount) {
-        SetHelperText(L"请选择道具并输入 1–99 的整数数量");
+        SetHelperText(L"Vui lòng chọn vật phẩm và nhập số lượng nguyên từ 1–99");
         return;
     }
     if (!SendBuyGoodsPacket(itemId, count)) {
-        SetHelperText(L"购买请求发送失败");
+        SetHelperText(L"Gửi yêu cầu mua thất bại");
         return;
     }
-    SetHelperText(SendReqPackageDataPacket() ? L"购买请求已发送，结果尚未确认" : L"购买请求已发送，但背包刷新请求失败");
+    SetHelperText(SendReqPackageDataPacket() ? L"Đã gửi yêu cầu mua, chưa xác nhận kết quả" : L"Đã gửi yêu cầu mua, nhưng yêu cầu làm mới túi đồ thất bại");
 }
 
 void HandleUseItemCommand(const std::wstring& msg) {
     const uint32_t itemId = GetJsonUInt32Value(msg, L"itemId");
     if (itemId == 0 || !BattleSession::Instance().IsActive()) {
-        SetHelperText(L"请在战斗中选择要使用的道具");
+        SetHelperText(L"Vui lòng chọn vật phẩm cần dùng trong chiến đấu");
         return;
     }
     if (!SendUseItemInBattlePacket(itemId)) {
-        SetHelperText(L"使用道具请求发送失败");
+        SetHelperText(L"Gửi yêu cầu dùng vật phẩm thất bại");
         return;
     }
-    SetHelperText(SendReqPackageDataPacket() ? L"使用道具请求已发送，结果尚未确认" : L"使用道具请求已发送，但背包刷新请求失败");
+    SetHelperText(SendReqPackageDataPacket() ? L"Đã gửi yêu cầu dùng vật phẩm, chưa xác nhận kết quả" : L"Đã gửi yêu cầu dùng vật phẩm, nhưng yêu cầu làm mới túi đồ thất bại");
 }
 
 void HandleStartSendAllPacketsProgressCommand(DWORD currentLoop, DWORD packetIndex, const std::string& label) {
-    std::wstring message = L"正在发送第" + std::to_wstring(currentLoop) + L"次，第" + std::to_wstring(packetIndex) + L"个封包";
+    std::wstring message = L"Đang gửi lượt " + std::to_wstring(currentLoop) + L", gói tin thứ " + std::to_wstring(packetIndex);
     if (!label.empty()) {
-        message += L"，标签：" + Utf8ToWide(label);
+        message += L", nhãn: " + Utf8ToWide(label);
     }
     SetHelperText(message);
 }
 
 void HandleStartSendAllPacketsWorker(DWORD sendCount, DWORD sendDelay) {
     SendAllPackets(sendDelay, sendCount, HandleStartSendAllPacketsProgressCommand);
-    SetHelperText(L"封包发送完成");
+    SetHelperText(L"Đã hoàn tất gửi gói tin");
 }
 
 void HandleStartSendAllPacketsCommand(const std::wstring& msg) {
@@ -746,7 +746,7 @@ void HandleStartLatestActivityCommand(const std::wstring& msg) {
     if (activityIds.empty()) {
         // 以前空数组会退化成 activityId=0 丢给 StartOneKeyLatestActivitiesPacket，
         // 那里再 FindDesc(0) 失败返回 FALSE——一条什么都看不出来的静默失败。
-        SetHelperText(L"最新活动：没有可执行的活动");
+        SetHelperText(L"Hoạt động mới nhất: Không có hoạt động nào để thực hiện");
         return;
     }
     StartOneKeyLatestActivitiesPacket(activityIds);
@@ -780,15 +780,15 @@ void HandleDecomposeLingyuCommand(const std::wstring& msg) {
 void HandleSpiritCollectOpenUiCommand() {
     HandleSpiritCollectSendResultCommand(
         SendSpiritOpenUIPacket,
-        L"精魄系统：正在获取数据...",
-        L"精魄系统：发送请求失败");
+        L"Hệ thống Tinh Phách: Đang lấy dữ liệu...",
+        L"Hệ thống Tinh Phách: Gửi yêu cầu thất bại");
 }
 
 void HandleSpiritCollectGetSpiritsCommand() {
     HandleSpiritCollectSendResultCommand(
         SendSpiritPresuresPacket,
-        L"精魄系统：正在获取精魄列表...",
-        L"精魄系统：获取精魄列表失败");
+        L"Hệ thống Tinh Phách: Đang lấy danh sách Tinh Phách...",
+        L"Hệ thống Tinh Phách: Lấy danh sách Tinh Phách thất bại");
 }
 
 void HandleSpiritCollectVerifyPlayerCommand(const std::wstring& msg) {
@@ -799,8 +799,8 @@ void HandleSpiritCollectVerifyPlayerCommand(const std::wstring& msg) {
             [friendId]() {
                 return SendSpiritPlayerInfoPacket(friendId);
             },
-            L"精魄系统：正在验证玩家信息...",
-            L"精魄系统：验证玩家信息失败");
+            L"Hệ thống Tinh Phách: Đang xác minh thông tin người chơi...",
+            L"Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại");
     }
 }
 
@@ -814,8 +814,8 @@ void HandleSpiritCollectSendSpiritCommand(const std::wstring& msg) {
             [friendId, eggId]() {
                 return SendSpiritGiftPacket(friendId, eggId);
             },
-            L"精魄系统：正在发送精魄...",
-            L"精魄系统：发送精魄失败");
+            L"Hệ thống Tinh Phách: Đang gửi Tinh Phách...",
+            L"Hệ thống Tinh Phách: Gửi Tinh Phách thất bại");
     }
 }
 
@@ -827,8 +827,8 @@ void HandleSpiritCollectHistoryCommand(const std::wstring& msg) {
             [type]() {
                 return SendSpiritHistoryPacket(type);
             },
-            L"精魄系统：正在获取历史记录...",
-            L"精魄系统：获取历史记录失败");
+            L"Hệ thống Tinh Phách: Đang lấy lịch sử...",
+            L"Hệ thống Tinh Phách: Lấy lịch sử thất bại");
     }
 }
 
@@ -867,7 +867,7 @@ void HandleSpiritCollectCommand(const std::wstring& msg) {
 void CopyLoginKeyToClipboard() {
     const std::wstring loginKey = GetLoginKey();
     if (loginKey.empty()) {
-        SetHelperText(L"没有可复制的登录 Key");
+        SetHelperText(L"Không có Key đăng nhập để sao chép");
         return;
     }
 
@@ -876,7 +876,7 @@ void CopyLoginKeyToClipboard() {
     void* destination = memory ? GlobalLock(memory) : nullptr;
     if (!destination) {
         if (memory) GlobalFree(memory);
-        SetHelperText(L"复制登录 Key 失败：无法分配剪贴板内容");
+        SetHelperText(L"Sao chép Key đăng nhập thất bại: Không thể cấp phát bộ nhớ tạm");
         return;
     }
     memcpy(destination, loginKey.c_str(), len);
@@ -889,7 +889,7 @@ void CopyLoginKeyToClipboard() {
         CloseClipboard();
     }
     if (!copied) GlobalFree(memory);
-    SetHelperText(copied ? L"登录 Key 已复制" : L"复制登录 Key 失败：剪贴板不可用");
+    SetHelperText(copied ? L"Đã sao chép Key đăng nhập" : L"Sao chép Key đăng nhập thất bại: Bộ nhớ tạm không khả dụng");
 }
 
 void HandleWindowDragCommand() {
@@ -916,9 +916,28 @@ void HandleShowBrowserWindowCommand() {
     HandleSetBrowserWindowVisibleCommand(true);
 }
 
+bool IsSafeExternalHttpUrl(const std::wstring& url) {
+    if (url.size() < 8) return false;
+    for (wchar_t ch : url) {
+        if (ch <= 0x20 || ch == L'"' || ch == L'<' || ch == L'>') return false;
+    }
+    auto startsWithIgnoreCase = [&](const wchar_t* prefix) {
+        size_t idx = 0;
+        while (prefix[idx] != L'\0') {
+            if (idx >= url.size()) return false;
+            wchar_t c = url[idx];
+            if (c >= L'A' && c <= L'Z') c = static_cast<wchar_t>(c - L'A' + L'a');
+            if (c != prefix[idx]) return false;
+            ++idx;
+        }
+        return url.size() > idx;
+    };
+    return startsWithIgnoreCase(L"https://") || startsWithIgnoreCase(L"http://");
+}
+
 void HandleOpenUrlCommand(const std::wstring& msg) {
-    std::wstring url = GetJsonValue(msg, L"url");
-    if (!url.empty()) {
+    const std::wstring url = TrimWhitespace(GetJsonValue(msg, L"url"));
+    if (IsSafeExternalHttpUrl(url)) {
         ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     }
 }

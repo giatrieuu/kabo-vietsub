@@ -196,8 +196,8 @@ LatestActState* StateOf(uint32_t activityId) {
 
 void Notify(uint32_t activityId, const std::wstring& message) {
     const LatestActDesc* desc = FindDesc(activityId);
-    const wchar_t* name = desc ? desc->name : L"最新活动";
-    UIBridge::Instance().UpdateHelperText(std::wstring(name) + L"：" + message);
+    const wchar_t* name = desc ? desc->name : L"Hoạt động mới nhất";
+    UIBridge::Instance().UpdateHelperText(std::wstring(name) + L": " + message);
 }
 
 // ---------------------------------------------------------------------------
@@ -438,10 +438,10 @@ std::wstring StartFailureText(const LatestActDesc& desc, int result) {
     if (desc.id == LatestAct::ACT_QIAO || desc.id == LatestAct::ACT_ADVENTURE) {
         // 808 与 883 使用相同的 10/11/12/13 错误码。
         switch (result) {
-            case 10: return L"result=10 还在游戏中";
-            case 11: return L"result=11 还在冷却中";
-            case 12: return L"result=12 今天已经没次数了";
-            case 13: return L"result=13 支付中";
+            case 10: return L"result=10 vẫn đang trong ván";
+            case 11: return L"result=11 vẫn đang trong thời gian hồi";
+            case 12: return L"result=12 hôm nay đã hết lượt";
+            case 13: return L"result=13 đang thanh toán";
             default: break;
         }
     }
@@ -484,14 +484,14 @@ bool RunPlayProcess(const LatestActDesc& desc, LatestActState& state) {
             // 同一只怪被两名玩家同帧撞上时 AS3 会给 +2（KBPerker.as:132-141），本地无从
             // 复现是谁撞的，一律按 +1 报——宁可少报也不能虚报，虚报会被服务端判校验失败。
             if (!state.qiaoDropReady.load()) {
-                Notify(desc.id, L"start_game 回包的 180 项掉落表没读全，无法复现过程包");
+                Notify(desc.id, L"Bảng 180 mục rơi từ gói start_game đọc chưa đủ, không thể tái tạo gói tiến trình");
                 return false;
             }
             const int seed = state.checkCode.load();
             const int randomCode = state.qiaoRandomCode.load();
             if (QiaoCheckCode(randomCode, seed, g_userId.load()) == 0) {
                 // randomCode 为 0 时校验位恒为 0，每一条 gameing 都会被判校验失败。
-                Notify(desc.id, L"没有拿到本局的 randomCode，过程包校验位无法计算");
+                Notify(desc.id, L"Không lấy được randomCode của ván này, không thể tính mã kiểm tra gói tiến trình");
                 return false;
             }
 
@@ -634,7 +634,7 @@ bool SweepRemaining(const LatestActDesc& desc, LatestActState& state) {
             }
             const int now = state.playCount.load();
             if (now >= 0 && now < count) {
-                Notify(desc.id, L"上次扫荡其实已生效（剩余 " + std::to_wstring(now) + L" 次），不再重发");
+                Notify(desc.id, L"Lần càn quét trước thực tế đã có hiệu lực (còn lại " + std::to_wstring(now) + L" lượt), không gửi lại");
                 return true;
             }
             if (now == 0) {
@@ -668,8 +668,8 @@ bool SweepRemaining(const LatestActDesc& desc, LatestActState& state) {
         if (state.lastSweepResult.load() != cooldownCode) {
             return false;   // 不是已知冷却码，重试无意义
         }
-        Notify(desc.id, L"扫荡遇到冷却（result=" + std::to_wstring(cooldownCode) + L"），" +
-                            std::to_wstring(kSweepAttempts - attempt - 1) + L" 次重试机会");
+        Notify(desc.id, L"Càn quét gặp thời gian hồi (result=" + std::to_wstring(cooldownCode) + L"), còn " +
+                            std::to_wstring(kSweepAttempts - attempt - 1) + L" lần thử lại");
     }
     return false;
 }
@@ -731,8 +731,8 @@ bool TryPlayOnce(const LatestActDesc& desc, LatestActState& state) {
         (desc.id == LatestAct::ACT_DRAGON_CONFERENCE) ? startResult == 10 :
         (desc.id != LatestAct::ACT_ICE && startResult > 0);
     if (!started && hasStaleSession) {
-        Notify(desc.id, L"开局被拒绝（" + StartFailureText(desc, state.lastStartResult.load()) +
-                            L"），先关闭上一局残留会话...");
+        Notify(desc.id, L"Bắt đầu ván bị từ chối (" + StartFailureText(desc, state.lastStartResult.load()) +
+                            L"), đóng phiên còn sót của ván trước...");
         CloseStaleSession(desc, state);
         started = attemptStart();
     }
@@ -773,8 +773,8 @@ bool TryPlayOnce(const LatestActDesc& desc, LatestActState& state) {
 
     // 收到回包不等于服务端已接受结算。
     if (!state.endSettled.load()) {
-        Notify(desc.id, L"结算被拒绝（result=" +
-                            std::to_wstring(state.lastEndResult.load()) + L"）");
+        Notify(desc.id, L"Tổng kết bị từ chối (result=" +
+                            std::to_wstring(state.lastEndResult.load()) + L")");
         return false;
     }
 
@@ -851,7 +851,7 @@ bool WaitForCooldown(const LatestActDesc& desc, LatestActState& state) {
         if (waited >= kMaxCooldownWaitSec) {
             return false;
         }
-        Notify(desc.id, L"冷却中（剩余 " + std::to_wstring(state.restTime.load()) + L" 秒）...");
+        Notify(desc.id, L"Đang trong thời gian hồi (còn lại " + std::to_wstring(state.restTime.load()) + L" giây)...");
         if (!ManagedThread::SleepCancellable(1000)) {
             return false;
         }
@@ -868,11 +868,11 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
     std::mt19937 moveGapGenerator(std::random_device{}());
     std::uniform_int_distribution<int> moveGapMs(kAdvMoveGapMinMs, kAdvMoveGapMaxMs);
     if (!RefreshOneActivity(desc, state)) {
-        Notify(desc.id, L"获取活动信息失败");
+        Notify(desc.id, L"Lấy thông tin hoạt động thất bại");
         return false;
     }
     if (!WaitForCooldown(desc, state)) {
-        Notify(desc.id, L"冷却未结束或任务已停止");
+        Notify(desc.id, L"Chưa hết thời gian hồi hoặc tác vụ đã dừng");
         return false;
     }
 
@@ -883,18 +883,18 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
             state.advInterference.load()) return false;
         const int before = state.playCount.load();
         if (before <= 0) {
-            Notify(desc.id, before == 0 ? L"次数已用完" : L"次数未知，停止该活动");
+            Notify(desc.id, before == 0 ? L"Đã dùng hết lượt" : L"Không rõ số lượt, dừng hoạt động này");
             return before == 0;
         }
         if (battleRuns == 0) {
             maxBattleRuns = before + kAdvSafetyRunMargin;
         }
         if (battleRuns >= maxBattleRuns) {
-            Notify(desc.id, L"服务端次数未按预期推进，达到安全上限，停止该活动");
+            Notify(desc.id, L"Số lượt máy chủ không cập nhật như dự kiến, đã chạm giới hạn an toàn, dừng hoạt động này");
             return false;
         }
         ++battleRuns;
-        Notify(desc.id, L"开始对局，请勿手动操作风焰神殿；剩余 " + std::to_wstring(before) + L" 次");
+        Notify(desc.id, L"Bắt đầu ván, vui lòng không thao tác thủ công Đền Phong Diễm; còn lại " + std::to_wstring(before) + L" lượt");
         {
             std::lock_guard<std::mutex> lock(state.advMutex);
             state.advBoard = AdventureBoard{};
@@ -924,15 +924,15 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
         }
         const int startResult = state.lastStartResult.load();
         if (state.advInterference.load()) {
-            Notify(desc.id, L"收到未匹配的活动回包，已停止；请检查游戏当前状态");
+            Notify(desc.id, L"Nhận gói phản hồi hoạt động không khớp, đã dừng; vui lòng kiểm tra trạng thái game");
             return false;
         }
         if (!startSent || (!startAnswered && startResult != 0)) {
-            Notify(desc.id, L"开局状态未知，请检查游戏对局后再重试");
+            Notify(desc.id, L"Không rõ trạng thái mở ván, vui lòng kiểm tra trận đấu trong game rồi thử lại");
             return false;
         }
         if (startResult != 0) {
-            Notify(desc.id, L"开局被拒绝（" + StartFailureText(desc, startResult) + L"）");
+            Notify(desc.id, L"Bắt đầu ván bị từ chối (" + StartFailureText(desc, startResult) + L")");
             return false;
         }
 
@@ -956,21 +956,21 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
                 board = state.advBoard;
             }
             if (!board.ready) {
-                Notify(desc.id, L"棋盘回包不完整，结束本局并停止");
+                Notify(desc.id, L"Gói bàn cờ không đầy đủ, kết thúc ván này và dừng");
                 cleanRound = false;
                 break;
             }
             // iResult3 == 0 means the answer was wrong, not that the battle ended.
             // AS3 calls start() again while life remains; only exhaustion ends this loop.
             if (board.hp <= 0) {
-                Notify(desc.id, L"生命耗尽，结束本局");
+                Notify(desc.id, L"Hết sinh lực, kết thúc ván này");
                 break;
             }
             const auto args = SolveAdvMove(board.type, board.tiles);
             if (args.empty()) {
-                Notify(desc.id, L"无法确定机关题的正确答案（type=" +
-                                std::to_wstring(board.type) + L"，score=" +
-                                std::to_wstring(board.score) + L"），结束本局并停止");
+                Notify(desc.id, L"Không thể xác định đáp án đúng của cơ quan (type=" +
+                                std::to_wstring(board.type) + L", score=" +
+                                std::to_wstring(board.score) + L"), kết thúc ván này và dừng");
                 cleanRound = false;
                 break;
             }
@@ -1006,14 +1006,14 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
                 ++movesSent;
                 const auto sentAfterMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - startedAt).count();
-                lastMove = L"开局后 " + std::to_wstring(sentAfterMs) + L"ms，type=" + std::to_wstring(board.type) +
-                           L"，score=" + std::to_wstring(board.score) +
-                           L"，hp=" + std::to_wstring(board.hp) + L"，board=[";
+                lastMove = L"sau khi mở ván " + std::to_wstring(sentAfterMs) + L"ms, type=" + std::to_wstring(board.type) +
+                           L", score=" + std::to_wstring(board.score) +
+                           L", hp=" + std::to_wstring(board.hp) + L", board=[";
                 for (std::size_t i = 0; i < board.tiles.size(); ++i) {
                     if (i != 0) lastMove += L",";
                     lastMove += std::to_wstring(board.tiles[i]);
                 }
-                lastMove += L"]，args=[" + std::to_wstring(args[0]) + L"," +
+                lastMove += L"], args=[" + std::to_wstring(args[0]) + L"," +
                             std::to_wstring(args[1]) + L"]";
                 if (WaitForCondition(
                         [&state]() { return !state.waitingResponse.load() || state.advInterference.load(); },
@@ -1028,7 +1028,7 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
         if (!g_latestBatchRunning.load() || ManagedThread::StopRequested()) cleanRound = false;
         if (state.advInterference.load()) externalChange = true;
         if (externalChange) {
-            Notify(desc.id, L"收到未匹配的活动回包，已停止；请检查游戏当前状态");
+            Notify(desc.id, L"Nhận gói phản hồi hoạt động không khớp, đã dừng; vui lòng kiểm tra trạng thái game");
             return false;
         }
 
@@ -1050,7 +1050,7 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
             }
         }
         if (state.advInterference.load()) {
-            Notify(desc.id, L"收到未匹配的活动回包，已停止；请检查游戏当前状态");
+            Notify(desc.id, L"Nhận gói phản hồi hoạt động không khớp, đã dừng; vui lòng kiểm tra trạng thái game");
             return false;
         }
         if (!state.endSettled.load() || !cleanRound || state.advAbortRound.load()) {
@@ -1062,21 +1062,21 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
                 // 记录被终局打断前实际提交的协议字段，避免把 result=3 猜成动画问题。
                 const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - startedAt).count();
-                Notify(desc.id, L"终局前已发送 " + std::to_wstring(movesSent) +
-                       L" 次 play_game，耗时 " + std::to_wstring(elapsedMs) +
-                       L"ms；最后请求：" + (lastMove.empty() ? L"无" : lastMove));
-                Notify(desc.id, L"收到未确认的结束结果（result=" +
-                       std::to_wstring(state.advAbortResult.load()) + L"，剩余次数=" +
-                       (refreshed ? std::to_wstring(state.playCount.load()) : L"未知") +
-                       L"），已停止；未计为成功结算");
+                Notify(desc.id, L"Trước khi kết thúc đã gửi " + std::to_wstring(movesSent) +
+                       L" lần play_game, tốn " + std::to_wstring(elapsedMs) +
+                       L"ms; yêu cầu cuối: " + (lastMove.empty() ? L"không có" : lastMove));
+                Notify(desc.id, L"Nhận kết quả kết thúc chưa xác nhận (result=" +
+                       std::to_wstring(state.advAbortResult.load()) + L", lượt còn lại=" +
+                       (refreshed ? std::to_wstring(state.playCount.load()) : L"không rõ") +
+                       L"), đã dừng; không tính là tổng kết thành công");
             } else {
-                Notify(desc.id, state.endSettled.load() ? L"对局已结束，自动执行中止" :
-                       L"结算未确认（result=" + std::to_wstring(cleanupResult) +
-                       L"），请检查游戏后再重试");
+                Notify(desc.id, state.endSettled.load() ? L"Ván đấu đã kết thúc, tự động dừng" :
+                       L"Tổng kết chưa được xác nhận (result=" + std::to_wstring(cleanupResult) +
+                       L"), vui lòng kiểm tra game rồi thử lại");
             }
             return false;
         }
-        Notify(desc.id, L"本局已结算，服务端成绩 " + std::to_wstring(state.advEndScore.load()));
+        Notify(desc.id, L"Ván này đã tổng kết, điểm máy chủ " + std::to_wstring(state.advEndScore.load()));
         // end_game 的处理器完成后，AS3 还会异步发送 game_info；第一次回查
         // 可能看到旧次数，不能把这种时序差异误判为本局失败。
         bool countAdvanced = false;
@@ -1094,19 +1094,19 @@ bool RunAdventureUntilDone(const LatestActDesc& desc, LatestActState& state) {
                 }
             }
             if (attempt + 1 < kAdvSettlementRefreshAttempts) {
-                Notify(desc.id, L"等待服务端更新结算次数...");
+                Notify(desc.id, L"Đang chờ máy chủ cập nhật số lượt tổng kết...");
             }
         }
         if (!countAdvanced) {
-            Notify(desc.id, L"结算后次数未确认减少，停止该活动");
+            Notify(desc.id, L"Sau tổng kết chưa xác nhận giảm lượt, dừng hoạt động này");
             return false;
         }
         if (after == 0) {
-            Notify(desc.id, L"次数已用完");
+            Notify(desc.id, L"Đã dùng hết lượt");
             return true;
         }
         if (!WaitForCooldown(desc, state)) {
-            Notify(desc.id, L"冷却未结束或任务已停止");
+            Notify(desc.id, L"Chưa hết thời gian hồi hoặc tác vụ đã dừng");
             return false;
         }
     }
@@ -1119,16 +1119,16 @@ bool RunDragonUntilDone(const LatestActDesc& desc, LatestActState& state) {
         Notify(desc.id, message);
         return false;
     };
-    if (!RefreshOneActivity(desc, state)) return fail(L"获取完整活动信息失败");
+    if (!RefreshOneActivity(desc, state)) return fail(L"Lấy đầy đủ thông tin hoạt động thất bại");
     if (state.playCount.load() <= 0) {
-        Notify(desc.id, L"今日次数已用完");
+        Notify(desc.id, L"Hôm nay đã dùng hết lượt");
         return true;
     }
-    if (state.restTime.load() > 60) return fail(L"冷却超过60秒，跳过");
+    if (state.restTime.load() > 60) return fail(L"Thời gian hồi vượt quá 60 giây, bỏ qua");
     constexpr int kDragonMaxRounds = 20;
     for (int round = 0; round < kDragonMaxRounds; ++round) {
         if (!g_latestBatchRunning.load() || ManagedThread::StopRequested()) return false;
-        if (!WaitForCooldown(desc, state)) return fail(L"冷却未结束，停止");
+        if (!WaitForCooldown(desc, state)) return fail(L"Chưa hết thời gian hồi, dừng");
         if (state.playCount.load() <= 0) return true;
 
         // 开局只以open_ui.maxScore在本地判>=400，sweep_info不是历史成绩探针。
@@ -1147,55 +1147,55 @@ bool RunDragonUntilDone(const LatestActDesc& desc, LatestActState& state) {
                                WaitForResponse(state, kQueryTimeoutMs + kWaitMarginMs);
                 }
                 // sweep无公开冷却枚举；绝不套用start的11/12盲重发。
-                if (!RefreshOneActivity(desc, state)) return fail(L"扫荡回查失败，停止以避免重复执行");
+                if (!RefreshOneActivity(desc, state)) return fail(L"Kiểm tra lại sau càn quét thất bại, dừng để tránh chạy trùng");
                 if (!CountDecreased(before, state.playCount.load()) &&
-                    !RecheckActivityCount(desc, state, before)) return fail(L"扫荡状态无法确认，停止");
+                    !RecheckActivityCount(desc, state, before)) return fail(L"Không thể xác nhận trạng thái càn quét, dừng");
                 const int after = state.playCount.load();
                 if (CountDecreased(before, after)) {
                     if (!answered || !state.sweepPayloadReady.load() ||
                         state.lastSweepResult.load() == 3 ||
                         state.dragonSweepScore.load() < kDragonMaxScore ||
                         state.bestScore.load() < kDragonMaxScore) {
-                        return fail(L"扫荡次数已下降，但完整DTO/400分成绩未确认，停止且不重发");
+                        return fail(L"Lượt càn quét đã giảm nhưng chưa xác nhận đủ DTO/điểm 400, dừng và không gửi lại");
                     }
-                    Notify(desc.id, L"完整扫荡DTO、次数与400分历史成绩确认落账，剩余 " +
-                           std::to_wstring(after) + L" 次" +
-                           (state.sweepRewardEvidence.load() ? L"" : L"（奖励字段为0）"));
+                    Notify(desc.id, L"Đã xác nhận đầy đủ DTO càn quét, số lượt và kỷ lục 400 điểm, còn lại " +
+                           std::to_wstring(after) + L" lượt" +
+                           (state.sweepRewardEvidence.load() ? L"" : L" (trường thưởng bằng 0)"));
                     if (after == 0) return true;
                     // 一包请求全部次数却只部分下降，不能把部分成功报成整批完成。
-                    return fail(L"扫荡只部分扣次，停止以避免重复执行");
+                    return fail(L"Càn quét chỉ trừ một phần lượt, dừng để tránh chạy trùng");
                 }
-                Notify(desc.id, L"扫荡未落账，改为完整完成一局");
+                Notify(desc.id, L"Càn quét chưa được ghi nhận, chuyển sang chơi trọn một ván");
             } else {
-                Notify(desc.id, L"扫荡预览未确认满分奖励，改为完整完成一局");
+                Notify(desc.id, L"Xem trước càn quét chưa xác nhận thưởng tối đa, chuyển sang chơi trọn một ván");
             }
         }
 
-        if (!WaitForCooldown(desc, state)) return fail(L"开局前冷却未结束，停止");
+        if (!WaitForCooldown(desc, state)) return fail(L"Chưa hết thời gian hồi trước khi mở ván, dừng");
         const int before = state.playCount.load();
         state.dragonEndScore = -1;
         const bool answered = TryPlayOnce(desc, state);
-        if (!RefreshOneActivity(desc, state)) return fail(L"结算回查失败，停止以避免重复执行");
+        if (!RefreshOneActivity(desc, state)) return fail(L"Kiểm tra lại sau tổng kết thất bại, dừng để tránh chạy trùng");
         if (!CountDecreased(before, state.playCount.load()) &&
-            !RecheckActivityCount(desc, state, before)) return fail(L"结算状态无法确认，停止");
+            !RecheckActivityCount(desc, state, before)) return fail(L"Không thể xác nhận trạng thái tổng kết, dừng");
         if (!answered || !state.endPayloadReady.load() || state.lastEndResult.load() == 3 ||
             !CountDecreased(before, state.playCount.load())) {
-            return fail(L"本局未确认落账（start=" + std::to_wstring(state.lastStartResult.load()) +
-                        L"，end=" + std::to_wstring(state.lastEndResult.load()) + L"），停止");
+            return fail(L"Ván này chưa xác nhận ghi nhận (start=" + std::to_wstring(state.lastStartResult.load()) +
+                        L", end=" + std::to_wstring(state.lastEndResult.load()) + L"), dừng");
         }
         // 次数下降不证明拿到400分：只要本局/历史成绩不足就如实停，不扫旧低分。
         if (state.dragonEndScore.load() < kDragonMaxScore ||
             state.bestScore.load() < kDragonMaxScore || state.dragonLastScore.load() < kDragonMaxScore) {
-            return fail(L"服务端本局成绩未确认400（结算=" + std::to_wstring(state.dragonEndScore.load()) +
-                        L"，最近=" + std::to_wstring(state.dragonLastScore.load()) +
-                        L"，历史=" + std::to_wstring(state.bestScore.load()) + L"），停止且不扫低分");
+            return fail(L"Máy chủ chưa xác nhận 400 điểm ván này (tổng kết=" + std::to_wstring(state.dragonEndScore.load()) +
+                        L", gần nhất=" + std::to_wstring(state.dragonLastScore.load()) +
+                        L", kỷ lục=" + std::to_wstring(state.bestScore.load()) + L"), dừng và không càn quét điểm thấp");
         }
-        Notify(desc.id, L"完整结算DTO、次数下降及400分成绩确认落账" +
-               std::wstring(state.endRewardEvidence.load() ? L"" : L"（奖励字段为0）"));
+        Notify(desc.id, L"Đã xác nhận đầy đủ DTO tổng kết, giảm lượt và 400 điểm" +
+               std::wstring(state.endRewardEvidence.load() ? L"" : L" (trường thưởng bằng 0)"));
         if (state.playCount.load() == 0) return true;
         // 下一轮先等冷却，再以刚回查的历史满分闸门扫剩余次数。
     }
-    return fail(L"达到单活动最大轮数，停止");
+    return fail(L"Đã đạt số vòng tối đa cho một hoạt động, dừng");
 }
 
 // 单活动循环执行：反复「扫荡 / 走一局」，直到次数耗尽、进入冷却或失败为止。
@@ -1203,7 +1203,7 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
     const uint32_t activityId = desc.id;
     // 必须在扫荡判断之前拦截，不能仅靠 TryPlayOnce 的检查。
     if (!desc.playable) {
-        Notify(activityId, L"暂不支持自动执行，请手动完成");
+        Notify(activityId, L"Chưa hỗ trợ tự động chạy, vui lòng hoàn tất thủ công");
         return;
     }
     LatestActState* statePtr = StateOf(activityId);
@@ -1218,7 +1218,7 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
     if (activityId == LatestAct::ACT_ADVENTURE) adventureLock.lock();
     int lockExpected = 0;
     if (!state.opLock.compare_exchange_strong(lockExpected, 1)) {
-        Notify(activityId, L"正被其他流程占用，跳过");
+        Notify(activityId, L"Đang bị quy trình khác chiếm dụng, bỏ qua");
         if (activityId == LatestAct::ACT_ADVENTURE) g_latestBatchHadErrors = true;
         return;
     }
@@ -1252,13 +1252,13 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
         return;
     }
 
-    Notify(activityId, L"正在获取活动信息...");
+    Notify(activityId, L"Đang lấy thông tin hoạt động...");
     if (!RefreshOneActivity(desc, state)) {
-        Notify(activityId, L"获取活动信息失败");
+        Notify(activityId, L"Lấy thông tin hoạt động thất bại");
         return;
     }
     if (state.playCount.load() <= 0) {
-        Notify(activityId, L"今日次数已用完");
+        Notify(activityId, L"Hôm nay đã dùng hết lượt");
         return;
     }
 
@@ -1266,10 +1266,10 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
     while (state.restTime.load() > 0 && g_latestBatchRunning.load()) {
         const int cd = state.restTime.load();
         if (cd > 60) {
-            Notify(activityId, L"冷却中（剩余 " + std::to_wstring(cd) + L" 秒），跳过");
+            Notify(activityId, L"Đang trong thời gian hồi (còn lại " + std::to_wstring(cd) + L" giây), bỏ qua");
             return;
         }
-        Notify(activityId, L"等待冷却（剩余 " + std::to_wstring(cd) + L" 秒）...");
+        Notify(activityId, L"Đang chờ hồi (còn lại " + std::to_wstring(cd) + L" giây)...");
         if (!ManagedThread::SleepCancellable(1000)) {
             break;
         }
@@ -1296,15 +1296,15 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
     // 只有一条主线和一次扫荡，不逐轮试探。逐轮「先扫一次再说」会把成绩不够的
     // 活动按低分白扣一次次数，正是这次要修掉的毛病。
     // ------------------------------------------------------------------
-    Notify(activityId, L"剩余 " + std::to_wstring(state.playCount.load()) + L" 次");
+    Notify(activityId, L"Còn lại " + std::to_wstring(state.playCount.load()) + L" lượt");
 
     if (CanSweepDirectly(desc, state)) {
         // ③ 本地已确认可以扫荡，直接扫荡，扫完即收工。
         if (desc.passScore > 0) {
-            Notify(activityId, L"已有满分成绩（" + std::to_wstring(state.bestScore.load()) + L"/" +
-                                   std::to_wstring(desc.passScore) + L"），直接扫荡");
+            Notify(activityId, L"Đã có điểm tối đa (" + std::to_wstring(state.bestScore.load()) + L"/" +
+                                   std::to_wstring(desc.passScore) + L"), càn quét ngay");
         } else {
-            Notify(activityId, L"今天已成功打完过一局，直接扫荡");
+            Notify(activityId, L"Hôm nay đã hoàn tất thành công một ván, càn quét ngay");
         }
         // 按 AS3 顺序补一包 sweep_info：各活动入口的扫荡按钮都是先发 SWEEP_INFO 拿
         // 奖励预览、再开扫荡窗点确认。
@@ -1321,7 +1321,7 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
             refreshed = RecheckActivityCount(desc, state, before);
         }
         if (reconcileSweep && !refreshed) {
-            Notify(activityId, L"扫荡状态回查失败，停止活动以避免重复执行");
+            Notify(activityId, L"Kiểm tra lại trạng thái càn quét thất bại, dừng hoạt động để tránh chạy trùng");
             return;
         }
         const int after = refreshed ? state.playCount.load() : -1;
@@ -1329,44 +1329,44 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
             const int result = state.lastSweepResult.load();
             const bool qiaoSweepResultCanBeApplied = result == 0 || result == -1;
             if (desc.id == LatestAct::ACT_QIAO && !qiaoSweepResultCanBeApplied) {
-                Notify(activityId, L"扫荡次数已下降，但 result=" + std::to_wstring(result) +
-                                       L" 未确认，停止以避免重复执行");
+                Notify(activityId, L"Lượt càn quét đã giảm nhưng result=" + std::to_wstring(result) +
+                                       L" chưa xác nhận, dừng để tránh chạy trùng");
                 return;
             }
             if (desc.id == LatestAct::ACT_QIAO && result != 0 &&
                 state.sweepPayloadReady.load() && state.sweepRewardEvidence.load()) {
-                Notify(activityId, L"扫荡回包 result=" + std::to_wstring(result) +
-                                       L"，完整 DTO、奖励字段和次数回查确认已落账，剩余 " +
-                                       std::to_wstring(after) + L" 次");
+                Notify(activityId, L"Gói càn quét result=" + std::to_wstring(result) +
+                                       L", đã xác nhận ghi nhận qua đủ DTO, trường thưởng và kiểm tra lượt, còn lại " +
+                                       std::to_wstring(after) + L" lượt");
             } else if (desc.id == LatestAct::ACT_QIAO && result != 0) {
-                Notify(activityId, L"扫荡回包 result=" + std::to_wstring(result) +
-                                       L"，活动状态回查确认次数已下降（奖励可能因库存上限未显示），剩余 " +
-                                       std::to_wstring(after) + L" 次");
+                Notify(activityId, L"Gói càn quét result=" + std::to_wstring(result) +
+                                       L", kiểm tra trạng thái xác nhận lượt đã giảm (thưởng có thể không hiện do đầy túi), còn lại " +
+                                       std::to_wstring(after) + L" lượt");
             } else {
-                Notify(activityId, L"扫荡完成，剩余 " + std::to_wstring(after) + L" 次");
+                Notify(activityId, L"Càn quét hoàn tất, còn lại " + std::to_wstring(after) + L" lượt");
             }
             return;
         }
         if (swept) {
             // 回包字段已完整，但权威次数没有下降；不能把回包码或奖励预览当成成功，
             // 退回完整打一局，避免重复扫荡或错误停止。
-            Notify(activityId, L"扫荡回包已收到但次数未确认下降（剩余仍为 " +
+            Notify(activityId, L"Đã nhận gói càn quét nhưng chưa xác nhận giảm lượt (vẫn còn lại " +
                                    (after >= 0 ? std::to_wstring(after) : std::wstring(L"?")) +
-                                   L" 次），改为完整打一局");
+                                   L" lượt), chuyển sang chơi trọn một ván");
         } else {
             // 与旧周活动统一标准同一条退路：扫荡失败就改为直接完成。
-            Notify(activityId, L"扫荡未确认（result=" +
-                                   std::to_wstring(state.lastSweepResult.load()) + L"），改为完整打一局");
+            Notify(activityId, L"Càn quét chưa được xác nhận (result=" +
+                                   std::to_wstring(state.lastSweepResult.load()) + L"), chuyển sang chơi trọn một ván");
         }
         if (after == 0) {
-            Notify(activityId, L"次数已用完");
+            Notify(activityId, L"Đã dùng hết lượt");
             return;
         }
     }
 
     // ④ 没有成绩或成绩未达上限最高分：完整打一局，然后扫荡剩余次数。
     if (!desc.playable) {
-        Notify(activityId, L"成绩未达上限最高分，且本地无法完成该游戏，跳过");
+        Notify(activityId, L"Điểm chưa đạt mức tối đa và không thể tự hoàn tất trò chơi này, bỏ qua");
         RefreshOneActivity(desc, state);
         return;
     }
@@ -1381,23 +1381,23 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
         // -1 表示「未知」（刚结算/刚扫荡完，次数被标记为待回查），不是「用完」。
         // 把它当 0 会在一局都没打的情况下就报「次数已用完」。
         if (state.playCount.load() < 0 && !RefreshOneActivity(desc, state)) {
-            Notify(activityId, L"次数回查失败，停止该活动");
+            Notify(activityId, L"Kiểm tra lại số lượt thất bại, dừng hoạt động này");
             return;
         }
         if (state.playCount.load() == 0) {
-            Notify(activityId, L"次数已用完");
+            Notify(activityId, L"Đã dùng hết lượt");
             return;
         }
         if (desc.passScore > 0) {
-            Notify(activityId, L"成绩未达上限最高分（" + std::to_wstring(state.bestScore.load()) + L"/" +
-                                   std::to_wstring(desc.passScore) + L"），完整打一局...");
+            Notify(activityId, L"Điểm chưa đạt mức tối đa (" + std::to_wstring(state.bestScore.load()) + L"/" +
+                                   std::to_wstring(desc.passScore) + L"), chơi trọn một ván...");
         } else {
             // 某些活动（如 808）从 open_ui 获取成功标志。
             // 0 = 今天还没成功打完过一局。打成一局后它变正数，此时再进循环只能是扫荡没成功。
             if (state.bestScore.load() > 0) {
-                Notify(activityId, L"扫荡未成功，继续完整打一局...");
+                Notify(activityId, L"Càn quét không thành công, tiếp tục chơi trọn một ván...");
             } else {
-                Notify(activityId, L"今天还没有成功打完过一局（bestScore=0），完整打一局...");
+                Notify(activityId, L"Hôm nay chưa hoàn tất thành công ván nào (bestScore=0), chơi trọn một ván...");
             }
         }
         const int beforePlay = state.playCount.load();
@@ -1420,14 +1420,14 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
             const int endResult = state.lastEndResult.load();
             std::wstring reason;
             if (startResult > 0) {
-                reason = L"开局被拒绝（" + StartFailureText(desc, startResult) + L"）";
+                reason = L"Bắt đầu ván bị từ chối (" + StartFailureText(desc, startResult) + L")";
             } else if (endResult >= 0) {
-                reason = L"结算未确认（result=" + std::to_wstring(endResult) + L"）";
+                reason = L"Tổng kết chưa được xác nhận (result=" + std::to_wstring(endResult) + L")";
             } else {
-                reason = L"没等到服务端回包（start=" + std::to_wstring(startResult) +
-                         L"，end=" + std::to_wstring(endResult) + L"）";
+                reason = L"Không nhận được gói phản hồi máy chủ (start=" + std::to_wstring(startResult) +
+                         L", end=" + std::to_wstring(endResult) + L")";
             }
-            Notify(activityId, reason + L"，停止该活动");
+            Notify(activityId, reason + L", dừng hoạt động này");
             RefreshOneActivity(desc, state);
             return;
         }
@@ -1442,35 +1442,35 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
             refreshed = RecheckActivityCount(desc, state, beforePlay);
         }
         if (!refreshed) {
-            Notify(activityId, L"次数回查失败，停止该活动");
+            Notify(activityId, L"Kiểm tra lại số lượt thất bại, dừng hoạt động này");
             return;
         }
         const int afterPlay = state.playCount.load();
         if (needsSettlementProof && !CountDecreased(beforePlay, afterPlay)) {
-            Notify(activityId, L"结算回包已收到，但次数未确认下降，停止该活动");
+            Notify(activityId, L"Đã nhận gói tổng kết nhưng chưa xác nhận giảm lượt, dừng hoạt động này");
             return;
         }
         if (settledByState || (desc.id == LatestAct::ACT_ICE &&
                                state.endPayloadReady.load() &&
                                state.lastEndResult.load() == 4)) {
             if (state.endRewardEvidence.load()) {
-                Notify(activityId, L"结算回包 result=" + std::to_wstring(state.lastEndResult.load()) +
-                                       L"，完整 DTO、奖励字段与次数回查确认已落账");
+                Notify(activityId, L"Gói tổng kết result=" + std::to_wstring(state.lastEndResult.load()) +
+                                       L", đã xác nhận ghi nhận qua đủ DTO, trường thưởng và kiểm tra lượt");
             } else {
-                Notify(activityId, L"结算回包 result=" + std::to_wstring(state.lastEndResult.load()) +
-                                       L"，完整 DTO 与次数回查确认已落账（奖励可能因库存上限未显示）");
+                Notify(activityId, L"Gói tổng kết result=" + std::to_wstring(state.lastEndResult.load()) +
+                                       L", đã xác nhận ghi nhận qua đủ DTO và kiểm tra lượt (thưởng có thể không hiện do đầy túi)");
             }
         } else {
-            Notify(activityId, L"已完整打完一局并成功结算");
+            Notify(activityId, L"Đã chơi trọn một ván và tổng kết thành công");
         }
         if (afterPlay <= 0) {
-            Notify(activityId, L"次数已用完");
+            Notify(activityId, L"Đã dùng hết lượt");
             return;
         }
 
         // 结算后服务端会挂一个短冷却，此时发 sweep 只会被回 11（冷却中）。
         if (!WaitForCooldown(desc, state)) {
-            Notify(activityId, L"冷却未结束，停止该活动");
+            Notify(activityId, L"Chưa hết thời gian hồi, dừng hoạt động này");
             return;
         }
 
@@ -1482,11 +1482,11 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
         // 说没成绩，真发 sweep 会白扣一次次数，所以退回继续打一局是对的。
         // 反面用法（开局就拿这一包当闸门）见 CanSweepDirectly 的注释。
         if (!ProbeSweepReady(desc, state)) {
-            Notify(activityId, L"服务端暂无可扫荡成绩，继续打下一局");
+            Notify(activityId, L"Máy chủ chưa có thành tích để càn quét, tiếp tục chơi ván tiếp theo");
             continue;
         }
 
-        Notify(activityId, L"扫荡剩余 " + std::to_wstring(state.playCount.load()) + L" 次...");
+        Notify(activityId, L"Đang càn quét " + std::to_wstring(state.playCount.load()) + L" lượt còn lại...");
         const int beforeSweep = state.playCount.load();
         const bool swept = SweepRemaining(desc, state);
 
@@ -1500,9 +1500,9 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
         }
         if (!sweepRefreshed) {
             if (reconcileSweep) {
-                Notify(activityId, L"扫荡状态回查失败，停止活动以避免重复执行");
+                Notify(activityId, L"Kiểm tra lại trạng thái càn quét thất bại, dừng hoạt động để tránh chạy trùng");
             } else if (swept) {
-                Notify(activityId, L"扫荡回包已收到，但次数回查失败，状态未确认");
+                Notify(activityId, L"Đã nhận gói càn quét nhưng kiểm tra lại lượt thất bại, chưa xác nhận trạng thái");
             }
             return;
         }
@@ -1511,37 +1511,37 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
             const int result = state.lastSweepResult.load();
             const bool qiaoSweepResultCanBeApplied = result == 0 || result == -1;
             if (desc.id == LatestAct::ACT_QIAO && !qiaoSweepResultCanBeApplied) {
-                Notify(activityId, L"扫荡次数已下降，但 result=" + std::to_wstring(result) +
-                                       L" 未确认，停止以避免重复执行");
+                Notify(activityId, L"Lượt càn quét đã giảm nhưng result=" + std::to_wstring(result) +
+                                       L" chưa xác nhận, dừng để tránh chạy trùng");
                 return;
             }
             if (desc.id == LatestAct::ACT_QIAO && result != 0 &&
                 state.sweepPayloadReady.load() && state.sweepRewardEvidence.load()) {
-                Notify(activityId, L"扫荡回包 result=" + std::to_wstring(result) +
-                                       L"，完整 DTO、奖励字段和状态回查确认已落账，剩余 " +
-                                       std::to_wstring(afterSweep) + L" 次");
+                Notify(activityId, L"Gói càn quét result=" + std::to_wstring(result) +
+                                       L", đã xác nhận ghi nhận qua đủ DTO, trường thưởng và kiểm tra trạng thái, còn lại " +
+                                       std::to_wstring(afterSweep) + L" lượt");
             } else if (desc.id == LatestAct::ACT_QIAO && result != 0) {
-                Notify(activityId, L"扫荡回包 result=" + std::to_wstring(result) +
-                                       L"，活动状态回查确认次数已下降（奖励可能因库存上限未显示），剩余 " +
-                                       std::to_wstring(afterSweep) + L" 次");
+                Notify(activityId, L"Gói càn quét result=" + std::to_wstring(result) +
+                                       L", kiểm tra trạng thái xác nhận lượt đã giảm (thưởng có thể không hiện do đầy túi), còn lại " +
+                                       std::to_wstring(afterSweep) + L" lượt");
             } else {
-                Notify(activityId, L"扫荡完成，剩余 " + std::to_wstring(afterSweep) + L" 次");
+                Notify(activityId, L"Càn quét hoàn tất, còn lại " + std::to_wstring(afterSweep) + L" lượt");
             }
             return;
         }
         if (swept) {
             // 完整回包或奖励字段本身不能替代权威次数；没有下降就回退到完整对局。
-            Notify(activityId, L"扫荡回包已收到但次数未确认下降（剩余仍为 " +
+            Notify(activityId, L"Đã nhận gói càn quét nhưng chưa xác nhận giảm lượt (vẫn còn lại " +
                                    std::to_wstring(afterSweep) +
-                                   L" 次），继续完整打一局");
+                                   L" lượt), tiếp tục chơi trọn một ván");
         } else {
             // 扫荡没有被明确确认；未知 result 也不重发同一批次数。
-            Notify(activityId, L"扫荡未确认（result=" +
+            Notify(activityId, L"Càn quét chưa được xác nhận (result=" +
                                    std::to_wstring(state.lastSweepResult.load()) +
-                                   L"），继续完整打一局");
+                                   L"), tiếp tục chơi trọn một ván");
         }
         if (afterSweep == 0) {
-            Notify(activityId, L"次数已用完");
+            Notify(activityId, L"Đã dùng hết lượt");
             return;
         }
         // 扫荡没成（冷却没清干净 / 服务端拒扫），剩下的次数只能继续用打的方式消耗，
@@ -1552,13 +1552,13 @@ void RunOneActivityUntilDone(const LatestActDesc& desc) {
         const bool errSetB = desc.id == LatestAct::ACT_QIAO;
         const int noCountCode = errSetB ? 2 : 12;
         if (sweepResult == noCountCode && afterSweep == 0) {
-            Notify(activityId, L"扫荡被回「次数不足」，且回查确认今日已无剩余次数");
+            Notify(activityId, L"Càn quét báo hết lượt và kiểm tra lại xác nhận hôm nay không còn lượt");
             return;
         }
-        Notify(activityId, L"扫荡被拒绝（result=" + std::to_wstring(sweepResult) +
-                               L"），继续打下一局");
+        Notify(activityId, L"Càn quét bị từ chối (result=" + std::to_wstring(sweepResult) +
+                               L"), tiếp tục chơi ván tiếp theo");
     }
-    Notify(activityId, L"达到单活动最大轮数，停止");
+    Notify(activityId, L"Đã đạt số vòng tối đa cho một hoạt động, dừng");
 }
 
 }  // anonymous namespace
@@ -1644,9 +1644,9 @@ const wchar_t* PendingOpName(const LatestActDesc& desc, PendingOp op) {
         case PendingOp::IceHit: return L"challenge_hit";
         case PendingOp::SweepInfo: return L"sweep_info";
         case PendingOp::Sweep: return L"sweep";
-        case PendingOp::None: return L"无";
+        case PendingOp::None: return L"không có";
     }
-    return L"未知";
+    return L"không rõ";
 }
 
 void ProcessLatestActivityResponse(const GamePacket& packet) {
@@ -1739,11 +1739,11 @@ void ProcessLatestActivityResponse(const GamePacket& packet) {
                 const bool waiting = state->waitingResponse.load();
                 ByteReader reader(packet.body, offset);
                 const int result = reader.I32();
-                const std::wstring resultText = reader.ok() ? std::to_wstring(result) : L"不完整";
-                Notify(desc->id, L"收到未匹配回包（操作=" + std::wstring(received) +
-                       L"，等待=" + PendingOpName(*desc, pending) +
-                       L"，等待中=" + (waiting ? L"是" : L"否") +
-                       L"，首字段=" + resultText + L"），请检查游戏状态");
+                const std::wstring resultText = reader.ok() ? std::to_wstring(result) : L"không đầy đủ";
+                Notify(desc->id, L"Nhận gói không khớp (thao tác=" + std::wstring(received) +
+                       L", đang chờ=" + PendingOpName(*desc, pending) +
+                       L", trạng thái chờ=" + (waiting ? L"có" : L"không") +
+                       L", trường đầu=" + resultText + L"), vui lòng kiểm tra trạng thái game");
                 g_adventureResponse.notify_all();
             }
             if (owner == 2) state->pendingOp = static_cast<uint32_t>(PendingOp::None);
@@ -1836,7 +1836,7 @@ void ProcessLatestActivityResponse(const GamePacket& packet) {
 // 每完成一轮就把新次数回填给前端，无需手动点刷新。
 BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds) {
     if (GetLastGameSocket() == 0 || g_userId.load() == 0) {
-        UIBridge::Instance().UpdateHelperText(L"最新活动：未连接游戏，无法执行");
+        UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Chưa kết nối game, không thể thực hiện");
         return FALSE;
     }
 
@@ -1848,12 +1848,12 @@ BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds)
             // 旧 UI/旧进程可能仍发送历史 ID；拒绝整批并明确提示版本错配，
             // 避免静默跳过后让用户误以为当前活动已执行。
             UIBridge::Instance().UpdateHelperText(
-                L"最新活动：收到不支持的活动 ID，请重启程序加载当前活动列表");
+                L"Hoạt động mới nhất: Nhận ID hoạt động không hỗ trợ, vui lòng khởi động lại chương trình để tải danh sách hiện tại");
             return FALSE;
         }
         if (!desc->playable) {
             UIBridge::Instance().UpdateHelperText(
-                std::wstring(desc->name) + L"：暂不支持自动执行，请手动完成");
+                std::wstring(desc->name) + L": Chưa hỗ trợ tự động chạy, vui lòng hoàn tất thủ công");
             return FALSE;
         }
         targets.push_back(desc);
@@ -1865,7 +1865,7 @@ BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds)
     {
         std::lock_guard<std::mutex> lock(g_latestBatchMutex);
         if (g_latestBatchActive) {
-            UIBridge::Instance().UpdateHelperText(L"最新活动：一键执行进行中或正在收尾，请稍候");
+            UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Chạy tự động đang diễn ra hoặc đang hoàn tất, vui lòng đợi");
             return FALSE;
         }
         g_latestBatchActive = true;
@@ -1898,13 +1898,13 @@ BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds)
             g_latestBatchRunning = false;
         }
         if (failed) {
-            UIBridge::Instance().UpdateHelperText(L"最新活动：一键执行异常中止");
+            UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Chạy tự động bị dừng bất thường");
         } else if (cancelled) {
-            UIBridge::Instance().UpdateHelperText(L"最新活动：一键执行已停止");
+            UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Chạy tự động đã dừng");
         } else if (hadErrors) {
-            UIBridge::Instance().UpdateHelperText(L"最新活动：部分活动未完成，请查看活动状态");
+            UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Một số hoạt động chưa hoàn tất, vui lòng xem trạng thái hoạt động");
         } else {
-            UIBridge::Instance().UpdateHelperText(L"最新活动：一键执行完成");
+            UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Chạy tự động đã hoàn tất");
         }
         });
     } catch (...) {
@@ -1912,7 +1912,7 @@ BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds)
     }
     if (!started) {
         LatestBatchCompletion completion;
-        UIBridge::Instance().UpdateHelperText(L"最新活动：启动线程失败");
+        UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Khởi tạo luồng thất bại");
         return FALSE;
     }
     return TRUE;
@@ -1921,6 +1921,6 @@ BOOL StartOneKeyLatestActivitiesPacket(const std::vector<uint32_t>& activityIds)
 void RequestStopLatestActivities() {
     std::lock_guard<std::mutex> lock(g_latestBatchMutex);
     if (g_latestBatchRunning.exchange(false)) {
-        UIBridge::Instance().UpdateHelperText(L"最新活动：正在停止...");
+        UIBridge::Instance().UpdateHelperText(L"Hoạt động mới nhất: Đang dừng...");
     }
 }

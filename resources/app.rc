@@ -19,12 +19,12 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "KBWebUI"
-            VALUE "FileDescription", "\x5361\x5e03\x897f\x6e38\x5fae\x7aef"
+            VALUE "FileDescription", "H\x00e0nh Tr\x00ecnh Kabo Vietsub"
             VALUE "FileVersion", "1.0.18.0"
             VALUE "InternalName", "KBWebUI"
             VALUE "LegalCopyright", "Copyright (C) 2025"
             VALUE "OriginalFilename", "WebView2Demo.exe"
-            VALUE "ProductName", "\x5361\x5e03\x897f\x6e38\x5fae\x7aef"
+            VALUE "ProductName", "H\x00e0nh Tr\x00ecnh Kabo Vietsub"
             VALUE "ProductVersion", "1.0.18.0"
         END
     END

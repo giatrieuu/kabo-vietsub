@@ -37,9 +37,9 @@ struct TrialConfig {
 
 // 三种试炼的配置
 static const TrialConfig TRIAL_CONFIGS[] = {
-    {TrialType::FireWind, 24, 25, 450, 56, L"火风试炼"},
-    {TrialType::Fire,      4,  5, 350, 56, L"火焰试炼"},
-    {TrialType::Storm,    14, 15, 450, 72, L"风暴试炼"}
+    {TrialType::FireWind, 24, 25, 450, 56, L"Thí Luyện Hỏa Phong"},
+    {TrialType::Fire,      4,  5, 350, 56, L"Thí Luyện Hỏa Diễm"},
+    {TrialType::Storm,    14, 15, 450, 72, L"Thí Luyện Phong Bạo"}
 };
 
 static void RunTrialSettlement(TrialType type, int checkCode, unsigned long long generation);

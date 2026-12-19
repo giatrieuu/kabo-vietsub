@@ -61,12 +61,12 @@ struct SendCounter {
 // 把发包结果报回界面。这样"无效"至少能区分成
 // "一条都没发出去"（socket 没就绪 / 包被拦）和"发出去了服务端没反应"。
 void ReportActivityResult(const wchar_t* name, const SendCounter& counter) {
-    wchar_t buf[256] = {0};
+    wchar_t buf[512] = {0};
     if (counter.note != nullptr) {
-        swprintf_s(buf, 256, L"%s：已发 %d 包，失败 %d 包，%s", name, counter.sent, counter.failed,
+        swprintf_s(buf, 512, L"%s: Đã gửi %d gói, lỗi %d gói, %s", name, counter.sent, counter.failed,
                    counter.note);
     } else {
-        swprintf_s(buf, 256, L"%s：已发 %d 包，失败 %d 包", name, counter.sent, counter.failed);
+        swprintf_s(buf, 512, L"%s: Đã gửi %d gói, lỗi %d gói", name, counter.sent, counter.failed);
     }
 
     std::wstring script = L"if (window.updateDailyTaskStatus) { window.updateDailyTaskStatus(\"";
@@ -166,7 +166,7 @@ void StartRunCompetitionAsync(int sweepTimes) {
     const bool started = ManagedThread::Start(L"run_competition", [sweepTimes]() {
         RunningGuard guard{g_runCompetitionRunning};
         SendCounter counter;
-        ReportOnExit report{counter, L"障碍赛跑"};
+        ReportOnExit report{counter, L"Chạy vượt chướng ngại"};
 
         // 1) open_ui：打开活动界面（RunControl.as:120 OPEN_ACTIVE 分支）。
         counter.Add(SendActivityAction(Opcode::ACT_RUN_COMPETITION, "open_ui"));
@@ -193,7 +193,7 @@ void StartRunCompetitionAsync(int sweepTimes) {
             }
         }
         if (!gotStart) {
-            counter.note = L"start_game 无回包，扫荡前置条件不满足";
+            counter.note = L"start_game không phản hồi, chưa đủ điều kiện càn quét";
             return;
         }
 
@@ -259,7 +259,7 @@ void StartJinpingfuWishAsync(int roundCount, int holdMs) {
     const bool started = ManagedThread::Start(L"jinpingfu_wish", [roundCount, holdMs]() {
         RunningGuard guard{g_jinpingfuWishRunning};
         SendCounter counter;
-        ReportOnExit report{counter, L"金平府祈愿"};
+        ReportOnExit report{counter, L"Cầu nguyện Kim Bình Phủ"};
 
         // 祈愿是场景活动：必须先站在 22004 里，否则 start 没有可作用的场景对象。
         SendEnterScenePacket(Opcode::SCENE_JINPINGFU);
@@ -302,7 +302,7 @@ void StartGomokuAsync(int roundCount) {
     const bool started = ManagedThread::Start(L"gomoku_battle", [roundCount]() {
         RunningGuard guard{g_gomokuRunning};
         SendCounter counter;
-        ReportOnExit report{counter, L"场景活动"};
+        ReportOnExit report{counter, L"Hoạt động bản đồ"};
 
         SendEnterScenePacket(Opcode::SCENE_GOMOKU);
         if (!ManagedThread::SleepCancellable(SCENE_SETTLE_MS)) {

@@ -25,12 +25,12 @@ enum DanceFailReason {
 
 const wchar_t* DanceFailReasonText(int reason) {
     switch (reason) {
-        case DANCE_FAIL_ENTER_MAP: return L"进入地图失败";
-        case DANCE_FAIL_START_SEND: return L"开始封包发送失败";
-        case DANCE_FAIL_START_TIMEOUT: return L"开局超时";
-        case DANCE_FAIL_POSITION_TAKEN: return L"位置被占用/网络不稳";
+        case DANCE_FAIL_ENTER_MAP: return L"Vào bản đồ thất bại";
+        case DANCE_FAIL_START_SEND: return L"Gửi gói bắt đầu thất bại";
+        case DANCE_FAIL_START_TIMEOUT: return L"Quá thời gian mở ván";
+        case DANCE_FAIL_POSITION_TAKEN: return L"Vị trí đã có người/mạng không ổn định";
 
-        default: return L"未知";
+        default: return L"Không rõ";
     }
 }
 
@@ -298,8 +298,8 @@ BOOL SendDanceContestPacket() {
 
     // 辅助函数：回显本轮失败原因，便于用户判断是位置被占还是网络问题。
     auto reportFailure = [](int reason, int attempt) {
-        std::wstring msg = L"跳舞大赛：第 " + std::to_wstring(attempt) +
-            L" 次尝试失败（" + DanceFailReasonText(reason) + L"），正在重试...";
+        std::wstring msg = L"Thi Nhảy: Lần thử thứ " + std::to_wstring(attempt) +
+            L" thất bại (" + DanceFailReasonText(reason) + L"), đang thử lại...";
         UIBridge::Instance().UpdateHelperText(msg);
     };
 
@@ -332,8 +332,8 @@ BOOL SendDanceContestPacket() {
     updateDanceCountUI(completedCount);
 
     if (completedCount < maxRounds) {
-        std::wstring msg = L"跳舞大赛：完成 " + std::to_wstring(completedCount) +
-            L"/" + std::to_wstring(maxRounds) + L" 次，部分尝试未成功";
+        std::wstring msg = L"Thi Nhảy: Hoàn thành " + std::to_wstring(completedCount) +
+            L"/" + std::to_wstring(maxRounds) + L" lần, một số lượt thử thất bại";
         UIBridge::Instance().UpdateHelperText(msg);
     }
 

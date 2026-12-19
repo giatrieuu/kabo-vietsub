@@ -1429,7 +1429,7 @@ VOID UninitializeHooks() {
     if (!WaitForDetoursDrained(3000)) {
         // 时间到仍有人在跑：只留下 MinHook 模块不释放。
         // 泄漏一份几十 KB 的映射远好过让游戏 socket 线程跳到已释放内存。
-        OutputDebugStringW(L"UninitializeHooks: 在途 detour 未排空，跳过 MinHook 卸载");
+        OutputDebugStringW(L"UninitializeHooks: detour đang chạy chưa xả hết, bỏ qua gỡ MinHook");
         ResponseWaiter::Cleanup();
         return;
     }

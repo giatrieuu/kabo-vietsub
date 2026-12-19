@@ -28,7 +28,7 @@
         window.updateHelperLogCount = function() {
             var logCount = document.getElementById('helper-log-count');
             if (logCount) {
-                logCount.innerHTML = '共 <b>' + window.helperLogData.length + '</b> 条';
+                logCount.innerHTML = 'Tổng <b>' + window.helperLogData.length + '</b> dòng';
             }
         };
 
@@ -50,7 +50,7 @@
                     '<path d="M5.9 8.7h4.2"/>' +
                     '<path d="M5.9 11.2h4.2"/>' +
                 '</svg>' +
-                '<span>暂无日志记录</span>';
+                '<span>Chưa có nhật ký</span>';
             logList.appendChild(empty);
         };
 
@@ -140,14 +140,14 @@
 
             // 同时添加到辅助日志
             window.addHelperLog(text);
-            if (text === '跳层完成' && dungeonJumpState === 'requested') {
+            if (text === 'Nhảy tầng hoàn tất' && dungeonJumpState === 'requested') {
                 // 完成日志先于原生恢复现场；仍应等停止回执再允许下一次启动。
-                updateDungeonStatus('跳层完成。请点停止，等待恢复后可再次跳层。', 'success');
-            } else if (text === '精魄系统：验证玩家信息失败' && spiritVerification) {
+                updateDungeonStatus('Nhảy tầng hoàn tất. Vui lòng bấm Dừng và đợi khôi phục trước khi nhảy tiếp.', 'success');
+            } else if (text === 'Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại' && spiritVerification) {
                 spiritVerification = null;
                 updateSpiritGiftButton();
                 updateSpiritStatus(text, 'error');
-            } else if (text === '精魄系统：发送精魄失败' && spiritSending) {
+            } else if (text === 'Hệ thống Tinh Phách: Gửi Tinh Phách thất bại' && spiritSending) {
                 spiritSending = false;
                 updateSpiritGiftButton();
                 updateSpiritStatus(text, 'error');
@@ -156,6 +156,6 @@
 
         // 日常活动完成回调
         window.onDailyTaskComplete = function(completedCount, totalCount) {
-            window.updateDailyTaskStatus('已完成 ' + completedCount + '/' + totalCount + ' 项日常活动', false);
-            window.updateHelperText('已完成 ' + completedCount + '/' + totalCount + ' 项日常活动');
+            window.updateDailyTaskStatus('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày', false);
+            window.updateHelperText('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày');
         };

@@ -52,7 +52,7 @@
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
             background:
                 radial-gradient(circle at 14% 18%, rgba(0, 120, 212, 0.08), transparent 24%),
                 radial-gradient(circle at 86% 12%, rgba(16, 110, 190, 0.06), transparent 22%),
@@ -429,7 +429,7 @@
             min-width: 22px;
             height: 22px;
             gap: 2px;
-            padding: 0 4px;
+            padding: 0 3px;
         }
 
         /* 调整图标大小 */
@@ -448,7 +448,7 @@
             padding: 0 1px;
             gap: 0;
         }
-        .tab-button { flex: 0 0 auto; padding: var(--spacing-sm) 12px; border: none; border-radius: 0; background: transparent; color: var(--color-text-secondary); font-size: 10.5px; font-weight: 400; cursor: pointer; transition: all var(--duration-normal) var(--easing-standard); position: relative; outline: none; opacity: 0; transform: translateY(-4px); animation: slideUp var(--duration-normal) var(--easing-enter) forwards; margin-bottom: -1px; min-width: 78px; text-align: center; } /* 调整标签页宽度，保证右侧按钮组完整显示 */
+        .tab-button { flex: 0 0 auto; padding: var(--spacing-sm) 7px; border: none; border-radius: 0; background: transparent; color: var(--color-text-secondary); font-size: 10px; font-weight: 400; cursor: pointer; transition: all var(--duration-normal) var(--easing-standard); position: relative; outline: none; opacity: 0; transform: translateY(-4px); animation: slideUp var(--duration-normal) var(--easing-enter) forwards; margin-bottom: -1px; min-width: auto; white-space: nowrap; text-align: center; } /* 调整标签页宽度，保证右侧按钮组完整显示 */
         .tab-button:nth-child(1) { animation-delay: 0.1s; }
         .tab-button:nth-child(2) { animation-delay: 0.15s; }
         .tab-button:nth-child(3) { animation-delay: 0.2s; }
@@ -923,16 +923,16 @@
 
         /* 战斗数据：道具 */
         .bp-items {
-            flex: 1 2 260px;
+            flex: 1 2 280px;
             display: flex;
             flex-direction: column;
-            min-width: 210px;
+            min-width: 220px;
             min-height: 0;
         }
 
         .bp-items-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             align-content: start;
             gap: 3px;
             flex: 1;
@@ -1012,7 +1012,7 @@
 
         .mb-thead {
             display: grid;
-            grid-template-columns: 24px 48px 26px 24px 24px 26px 22px 26px 150px 1fr;
+            grid-template-columns: 20px 66px 28px 28px 26px 32px 32px 48px 156px 1fr;
             padding: 0 4px 2px;
             font-size: 8.5px;
             color: var(--color-text-tertiary);
@@ -1021,7 +1021,7 @@
 
         .mb-row {
             display: grid;
-            grid-template-columns: 24px 48px 26px 24px 24px 26px 22px 26px 150px 1fr;
+            grid-template-columns: 20px 66px 28px 28px 26px 32px 32px 48px 156px 1fr;
             align-items: center;
             min-height: 22px;
             padding: 0 4px;
@@ -1131,11 +1131,15 @@
         }
 
         .sub-tab-button {
-            width: 75px;
+            width: auto;
+            min-width: 68px;
+            padding: 0 9px;
             height: 22px;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex: 0 0 auto;
+            white-space: nowrap;
             border: none;
             background: transparent;
             color: var(--color-text-secondary);
@@ -1192,7 +1196,7 @@
         /* 横向面板行：面板等高拉伸，填满整行 */
         .fx-row {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: stretch;
             flex: 1;
             min-height: 0;
@@ -1250,7 +1254,7 @@
             display: flex;
             align-items: center;
             gap: 3px;
-            padding: 1px 4px;
+            padding: 1px 3px;
             background: #FFFFFF;
             border-radius: 2px;
             cursor: pointer;
@@ -1811,14 +1815,21 @@
             flex-direction: column;
             align-items: center;
             padding: 3px 2px;
-            font-size: 9px;
+            font-size: 8.5px;
             color: var(--color-text-primary);
             background: #f8f9fb;
             border: 1px solid rgba(0, 0, 0, 0.06);
             border-radius: 4px;
             cursor: pointer;
             white-space: nowrap;
+            overflow: hidden;
             transition: background var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard);
+        }
+
+        .item-btn .item-name {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .item-btn:hover {
@@ -2142,7 +2153,7 @@
         /* 表格骨架：表头与数据行同处一个滚动容器（sticky 贴顶），列宽天然一致，
            不依赖任何滚动条宽度补偿，滚动条出现/消失都不会错位 */
         .log-table {
-            --log-cols: 34px 60px minmax(0, 1fr);
+            --log-cols: 34px 66px minmax(0, 1fr);
             flex: 1 1 auto;
             min-height: 0;
             display: flex;

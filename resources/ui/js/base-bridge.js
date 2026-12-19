@@ -43,7 +43,7 @@
             if (tabName === 'sub-taskzone') {
                 if (typeof window.updateTaskZoneStatus === 'function') {
                     window.updateTaskZoneStatus(
-                        window.isTaskZoneRunning ? '正在执行任务区...' : '等待开始',
+                        window.isTaskZoneRunning ? 'Đang chạy Khu Nhiệm Vụ...' : 'Chờ bắt đầu',
                         window.isTaskZoneRunning
                     );
                 }
@@ -205,7 +205,7 @@
                 clearIECacheBtn.disabled = true;
                 clearIECacheBtn.classList.remove('cache-cleared', 'cache-clear-failed');
                 clearIECacheBtn.classList.add('cache-clearing');
-                clearCacheText.textContent = '清理中';
+                clearCacheText.textContent = 'Đang xóa';
                 window.chrome.webview.postMessage('clear-ie-cache');
             });
         }
@@ -218,10 +218,10 @@
             if (muteGameBtn && muteText) {
                 if (isMuted) {
                     muteGameBtn.classList.add('muted');
-                    muteText.textContent = '恢复声音';
+                    muteText.textContent = 'Bật âm thanh';
                 } else {
                     muteGameBtn.classList.remove('muted');
-                    muteText.textContent = '游戏静音';
+                    muteText.textContent = 'Tắt tiếng';
                 }
             }
         };
@@ -238,7 +238,7 @@
             clearIECacheBtn.classList.remove('cache-clearing');
             clearIECacheBtn.classList.toggle('cache-cleared', !!success);
             clearIECacheBtn.classList.toggle('cache-clear-failed', !success);
-            clearCacheText.textContent = success ? '已清理' : '清理失败';
+            clearCacheText.textContent = success ? 'Đã xóa' : 'Xóa thất bại';
 
             if (clearIECacheResetTimer) {
                 clearTimeout(clearIECacheResetTimer);
@@ -246,6 +246,6 @@
 
             clearIECacheResetTimer = setTimeout(function() {
                 clearIECacheBtn.classList.remove('cache-cleared', 'cache-clear-failed');
-                clearCacheText.textContent = '清理缓存';
+                clearCacheText.textContent = 'Xóa bộ nhớ đệm';
             }, 1800);
         };

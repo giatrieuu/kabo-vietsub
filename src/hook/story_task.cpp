@@ -361,8 +361,8 @@ static void ReportStorySceneNpcStatus(unsigned long long sessionId, uint32_t sce
     const bool gotList = RequestStorySceneNpcList(sessionId, 2000) &&
                          TakeStorySceneNpcList(sessionId, 1500, npcIds);
     if (gotList && !npcIds.empty()) {
-        UpdateStoryTaskUi(L"主线任务：上报场景 NPC 状态（" +
-                             std::to_wstring(npcIds.size()) + L" 个）", true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Gửi trạng thái NPC bản đồ (" +
+                             std::to_wstring(npcIds.size()) + L" mục)", true);
         for (uint32_t npcId : npcIds) {
             if (!g_storyTaskRunning.load() || g_storyTaskSession.load() != sessionId) {
                 return;
@@ -375,7 +375,7 @@ static void ReportStorySceneNpcStatus(unsigned long long sessionId, uint32_t sce
     const uint32_t stageNpc =
         FindStoryStageNpc(g_storyTaskCurrentSubtask.load(), sceneId);
     if (stageNpc != 0) {
-        UpdateStoryTaskUi(L"主线任务：向 " + std::to_wstring(stageNpc) + L" 报到", true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Báo danh NPC " + std::to_wstring(stageNpc), true);
         SendStoryNpcStatusPacket(stageNpc);
     }
 }
@@ -400,11 +400,11 @@ static bool SwitchStoryScene(unsigned long long sessionId, uint32_t sceneId) {
     if (mapName.empty()) {
         mapName = std::to_wstring(sceneId);
     }
-    UpdateStoryTaskUi(L"主线任务：切换到 " + mapName, true);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Chuyển sang " + mapName, true);
     g_storyTaskMapEntered = false;
     if (!SendEnterScenePacket(static_cast<int>(sceneId)) ||
         !WaitForStoryMapEnter(sessionId, 8000)) {
-        UpdateStoryTaskUi(L"主线任务：切换场景失败 " + mapName, false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Chuyển bản đồ thất bại " + mapName, false);
         return false;
     }
     g_storyTaskCurrentScene.store(sceneId);
@@ -510,12 +510,11 @@ static bool ShootStoryAlertTarget(unsigned long long sessionId,
     }
     const uint32_t magic = ResolveStoryMagic(sessionId, node.shootSpecial);
     if (magic == 0) {
-        UpdateStoryTaskUi(L"主线任务：取不到法术，射击节点 " + std::to_wstring(node.dialogId) +
-                             L" 跳过",
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không lấy được phép thuật, bỏ qua nút bắn " + std::to_wstring(node.dialogId),
                          false);
         return false;
     }
-    UpdateStoryTaskUi(L"主线任务：施放法术 " + std::to_wstring(magic) + L" 于 " +
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Thi triển phép " + std::to_wstring(magic) + L" tại " +
                          std::to_wstring(node.shootX) + L"," +
                          std::to_wstring(node.shootY),
                      true);
@@ -524,7 +523,7 @@ static bool ShootStoryAlertTarget(unsigned long long sessionId,
         return true;
     }
     if (npcId != 0) {
-        UpdateStoryTaskUi(L"主线任务：施法后补点 " + std::to_wstring(npcId), true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp bổ sung sau khi thi triển phép " + std::to_wstring(npcId), true);
         SendTaskZoneClickPacket(npcId, false);
         ManagedThread::SleepCancellable(EIGHT_TRIGRAMS_RESULT_DELAY_MS);
     }
@@ -574,7 +573,7 @@ static bool RunStoryAlertTargets(unsigned long long sessionId, uint32_t dialogId
                 return true;
             }
         }
-        UpdateStoryTaskUi(L"主线任务：点击提示对象 " + std::to_wstring(target.npc), true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý " + std::to_wstring(target.npc), true);
         if (!SendTaskZoneClickPacket(target.npc, false)) {
             continue;
         }
@@ -608,12 +607,12 @@ static bool FollowStoryAlertNpc(unsigned long long sessionId,
         }
     }
     if (node.alertNpc == 0) {
-        UpdateStoryTaskUi(L"主线任务：提示节点 " + std::to_wstring(node.dialogId), true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nút gợi ý " + std::to_wstring(node.dialogId), true);
         return true;
     }
-    UpdateStoryTaskUi(L"主线任务：点击提示对象 " + std::to_wstring(node.alertNpc), true);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý " + std::to_wstring(node.alertNpc), true);
     if (!SendTaskZoneClickPacket(node.alertNpc, false)) {
-        UpdateStoryTaskUi(L"主线任务：点击提示对象失败", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý thất bại", false);
         return false;
     }
     return true;
@@ -694,7 +693,7 @@ static void SendStoryBattleUserOpPacket() {
     }
 
     if (skillId == 0) {
-        UpdateStoryTaskUi(L"主线任务：战斗里取不到可用技能，等下一回合重试", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không lấy được kỹ năng khả dụng trong trận, chờ lượt sau thử lại", false);
         return;
     }
 
@@ -793,7 +792,7 @@ void HandleStoryBattlePacket(const GamePacket& packet) {
             const uint32_t dialogId = g_storyBattleDialogId.exchange(0);
             const uint32_t npcId = g_storyBattleNpcId.exchange(0);
             g_storyBattleArmTick.store(0);
-            UpdateStoryTaskUi(L"主线任务：剧情战斗结束，继续任务流程", true);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Trận đấu cốt truyện kết thúc, tiếp tục quy trình nhiệm vụ", true);
             FinishStoryBattle(g_storyTaskSession.load(), dialogId, npcId);
             break;
         }
@@ -897,8 +896,8 @@ static StoryBeatResult AdvanceStoryNodeBeat(unsigned long long sessionId,
     if ((action & STORY_BEAT_FLASH) != 0) {
         // 动画在本地点掉即可，协议层什么都不发。
         if ((action & STORY_BEAT_AFTER_FLASH_BATTLE) != 0) {
-            UpdateStoryTaskUi(L"主线任务：先播动画再开战 " + std::to_wstring(node.dialogId) +
-                                 L"（第 " + std::to_wstring(beat + 1) + L" 拍）",
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Phát hoạt ảnh trước rồi khai chiến " + std::to_wstring(node.dialogId) +
+                                 L" (nhịp " + std::to_wstring(beat + 1) + L")",
                              true);
         }
         if ((action & STORY_BEAT_BATTLE) == 0) {
@@ -918,7 +917,7 @@ static StoryBeatResult AdvanceStoryNodeBeat(unsigned long long sessionId,
     if (battleSid == 0) {
         // battleId<=0 的这种节点没有可打的仗：当作「这一拍跳过」，
         // 而不是让整条子任务判失败。
-        UpdateStoryTaskUi(L"主线任务：战斗节点无有效战斗号，跳过 " +
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nút chiến đấu không có mã trận hợp lệ, bỏ qua " +
                              std::to_wstring(node.dialogId),
                          true);
         return StoryBeatResult::Continue;
@@ -944,13 +943,13 @@ static bool ReplyStoryDialogNode(unsigned long long sessionId, uint32_t dialogId
     if (!forceReply && node != nullptr && node->kind == StoryTaskRecipe::KIND_ALERT) {
         // 主动点提示对象是 native 的兜底策略（AS3 没有这一步，配方里的目标也是从
         // 提示文案猜出来的）。默认不跑，只有连续静默后才由调用方显式触发。
-        UpdateStoryTaskUi(L"主线任务：提示节点 " + std::to_wstring(dialogId), true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nút gợi ý " + std::to_wstring(dialogId), true);
         return true;
     }
 
     // 配方表里没有的节点（例如临时/动态节点）：当作普通对白回应，保持流程前进。
     if (node == nullptr) {
-        UpdateStoryTaskUi(L"主线任务：回应未登记对白 " + std::to_wstring(dialogId), true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Phản hồi đối thoại chưa đăng ký " + std::to_wstring(dialogId), true);
         return SendTaskZoneTalkPacket(npcId, dialogId) != FALSE;
     }
 
@@ -967,9 +966,9 @@ static bool ReplyStoryDialogNode(unsigned long long sessionId, uint32_t dialogId
                 g_storyBattleDialogId.store(dialogId);
                 g_storyBattleNpcId.store(npcId);
                 g_storyBattleArmTick.store(GetTickCount());
-                UpdateStoryTaskUi(L"主线任务：发起任务战斗 " +
-                                     std::to_wstring(node->battleId) + L"（第 " +
-                                     std::to_wstring(beat + 1) + L" 拍）",
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Bắt đầu trận nhiệm vụ " +
+                                     std::to_wstring(node->battleId) + L" (nhịp " +
+                                     std::to_wstring(beat + 1) + L")",
                                  true);
                 return SendBattlePacket(battleSid) != FALSE;
             case StoryBeatResult::Continue:
@@ -1043,7 +1042,7 @@ static bool ReplyOnePendingStoryDialog(unsigned long long sessionId, DWORD waitM
     if (!TakeStoryPendingDialog(sessionId, dialogId, npcId, waitMs, &forceReply)) {
         return false;
     }
-    UpdateStoryTaskUi(L"主线任务：前置动作推进对话 " + std::to_wstring(dialogId), true);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Thao tác tiền đề đẩy đối thoại " + std::to_wstring(dialogId), true);
     ReplyStoryDialogNode(sessionId, dialogId, npcId, forceReply);
     ManagedThread::SleepCancellable(EIGHT_TRIGRAMS_RESULT_DELAY_MS);
     return true;
@@ -1092,20 +1091,20 @@ static bool RunStoryPreActions(unsigned long long sessionId, uint32_t subtaskId,
             }
             if (magic == 0) {
                 // 拿不到法术列表就退化为点击，至少保留一次触发机会。
-                UpdateStoryTaskUi(L"主线任务：射击目标 " + std::to_wstring(action.npc) +
-                                     L"（未取到法术，改点击）",
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Bắn mục tiêu " + std::to_wstring(action.npc) +
+                                     L" (chưa lấy được phép, chuyển sang nhấp)",
                                  true);
                 if (!SendTaskZoneClickPacket(action.npc, false)) {
                     return false;
                 }
             } else {
-                UpdateStoryTaskUi(L"主线任务：施法射击 " + std::to_wstring(action.npc) +
-                                     L"（法术 " + std::to_wstring(magic) + L"）",
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Thi triển phép bắn " + std::to_wstring(action.npc) +
+                                     L" (phép " + std::to_wstring(magic) + L")",
                                  true);
                 SendStoryActionPacket(magic, action.x, action.y, action.npc);
             }
         } else {
-            UpdateStoryTaskUi(L"主线任务：点击任务对象 " + std::to_wstring(action.npc), true);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng nhiệm vụ " + std::to_wstring(action.npc), true);
             if (!SendTaskZoneClickPacket(action.npc, false)) {
                 return false;
             }
@@ -1134,14 +1133,14 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
     if (mapName.empty()) {
         mapName = std::to_wstring(subtask.scene);
     }
-    UpdateStoryTaskUi(L"主线任务：进入 " + mapName + L" 执行子任务 " +
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vào " + mapName + L" chạy nhiệm vụ con " +
                           std::to_wstring(subtask.subtaskId), true);
 
     if (subtask.scene != 0 && g_storyTaskCurrentScene.load() != subtask.scene) {
         g_storyTaskMapEntered = false;
         if (!SendEnterScenePacket(static_cast<int>(subtask.scene)) ||
             !WaitForStoryMapEnter(sessionId, 8000)) {
-            UpdateStoryTaskUi(L"主线任务：进入场景失败 " + mapName, false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vào bản đồ thất bại " + mapName, false);
             return false;
         }
         g_storyTaskCurrentScene.store(subtask.scene);
@@ -1176,7 +1175,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
             }
             const uint32_t npcId = entryCandidates[i];
             if (!SendTaskZoneClickPacket(npcId, false)) {
-                UpdateStoryTaskUi(L"主线任务：点击入口 NPC 失败", false);
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp NPC đầu vào thất bại", false);
                 return false;
             }
             clickedNpc = npcId;
@@ -1199,9 +1198,9 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
                     ManagedThread::SleepCancellable(100);
                     continue;
                 }
-                UpdateStoryTaskUi(L"主线任务：接受子任务 " + std::to_wstring(acceptId), true);
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhận nhiệm vụ con " + std::to_wstring(acceptId), true);
                 if (!SendStoryAcceptTaskPacket(acceptId)) {
-                    UpdateStoryTaskUi(L"主线任务：接任务发包失败", false);
+                    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Gửi gói nhận nhiệm vụ thất bại", false);
                     return false;
                 }
                 ManagedThread::SleepCancellable(EIGHT_TRIGRAMS_RESULT_DELAY_MS);
@@ -1213,8 +1212,8 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
             }
             if (responded) {
                 if (i > 0) {
-                    UpdateStoryTaskUi(L"主线任务：入口对象 " + std::to_wstring(npcId) +
-                                       L" 有回应（第 " + std::to_wstring(i + 1) + L" 个候选）",
+                    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đối tượng đầu vào " + std::to_wstring(npcId) +
+                                       L" có phản hồi (ứng viên thứ " + std::to_wstring(i + 1) + L")",
                                    true);
                 }
                 break;
@@ -1222,12 +1221,12 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
             if (accepted) {
                 break;
             }
-            UpdateStoryTaskUi(L"主线任务：入口对象 " + std::to_wstring(npcId) +
-                               L" 无回应，试下一个",
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đối tượng đầu vào " + std::to_wstring(npcId) +
+                               L" không phản hồi, thử mục tiếp theo",
                            true);
         }
         if (clickedNpc == 0) {
-            UpdateStoryTaskUi(L"主线任务：没有可尝试的入口对象", false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không có đối tượng đầu vào để thử", false);
         }
     }
 
@@ -1256,7 +1255,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
         const bool battleRunning =
             g_storyBattleActive.load() && elapsedMs < subtaskTimeoutMs * 3;
         if (elapsedMs >= subtaskTimeoutMs && !battleRunning) {
-            UpdateStoryTaskUi(L"主线任务：子任务超时 " + std::to_wstring(subtask.subtaskId), false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhiệm vụ con hết thời gian chờ " + std::to_wstring(subtask.subtaskId), false);
             return IsStorySubtaskFinishedInCache(subtask.subtaskId);
         }
 
@@ -1277,7 +1276,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
             // 服务端就静默，玩家再点一次虎魔王才拿到 704。所以先补点再判定结束。
             if (retryClickCount < 2 && lastTalkNpc != 0) {
                 ++retryClickCount;
-                UpdateStoryTaskUi(L"主线任务：没有新对白，补点 " +
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không có đối thoại mới, nhấp bổ sung " +
                                      std::to_wstring(lastTalkNpc),
                                  true);
                 SendTaskZoneClickPacket(lastTalkNpc, false);
@@ -1296,14 +1295,14 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
                     FindStoryNode(g_storyTaskCurrentDialog.load());
                 if (stuckNode != nullptr &&
                     stuckNode->kind == StoryTaskRecipe::KIND_ALERT) {
-                    UpdateStoryTaskUi(L"主线任务：提示节点无后续，尝试兜底点击", true);
+                    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nút gợi ý không có bước tiếp, thử nhấp dự phòng", true);
                     if (FollowStoryAlertNpc(sessionId, *stuckNode, subtask.entryNpc)) {
                         retryClickCount = 0;
                         continue;
                     }
                 }
             }
-            UpdateStoryTaskUi(L"主线任务：对话流结束 " + std::to_wstring(subtask.subtaskId), true);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Luồng đối thoại kết thúc " + std::to_wstring(subtask.subtaskId), true);
             return false;
         }
 
@@ -1312,7 +1311,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
         retryClickCount = 0;
         if (!ReplyStoryDialogNode(sessionId, dialogId, npcId == 0 ? subtask.entryNpc : npcId,
                                   forceReply)) {
-            UpdateStoryTaskUi(L"主线任务：回应对话失败 " + std::to_wstring(dialogId), false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Phản hồi đối thoại thất bại " + std::to_wstring(dialogId), false);
             return false;
         }
     }
@@ -1330,7 +1329,7 @@ static DWORD WINAPI StoryTaskThreadProc(LPVOID lpParam) {
     g_storyTaskMapEntered = false;
     g_storyTaskCurrentScene.store(0);
 
-    UpdateStoryTaskUi(L"主线任务：读取主线任务进度...", true);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đang đọc tiến độ nhiệm vụ chính tuyến...", true);
     // 进度按任务组查询（USER_TASK_LIST 一次只回一个组的已接/已完成列表），
     // 配方表覆盖多个任务组时逐个查并累积到本地完成集合。
     {
@@ -1417,7 +1416,7 @@ static DWORD WINAPI StoryTaskThreadProc(LPVOID lpParam) {
                 continue;
             }
             // 单步失败：记录后继续下一个，避免整条链断在一个非阻塞子任务上。
-            UpdateStoryTaskUi(L"主线任务：子任务未确认完成 " + std::to_wstring(subtask.subtaskId), true);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhiệm vụ con chưa xác nhận hoàn tất " + std::to_wstring(subtask.subtaskId), true);
             flowFailed = true;
             ++subtaskFailed;
             continue;
@@ -1439,31 +1438,31 @@ static DWORD WINAPI StoryTaskThreadProc(LPVOID lpParam) {
     }
 
     if (flowCompleted) {
-        UpdateStoryTaskUi(L"主线任务：主线任务流程已执行完毕", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Quy trình nhiệm vụ chính tuyến đã hoàn tất", false);
     } else if (stillRunning) {
-        UpdateStoryTaskUi(L"主线任务：主线任务流程结束（成功 " + std::to_wstring(subtaskOk) +
-                              L" / 失败 " + std::to_wstring(subtaskFailed) + L" / 跳过 " +
-                              std::to_wstring(subtaskSkipped) + L"）",
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Quy trình kết thúc (thành công " + std::to_wstring(subtaskOk) +
+                              L" / thất bại " + std::to_wstring(subtaskFailed) + L" / bỏ qua " +
+                              std::to_wstring(subtaskSkipped) + L")",
                           false);
     } else {
-        UpdateStoryTaskUi(L"主线任务：已停止", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đã dừng", false);
     }
     return 0;
 }
 
 BOOL StartStoryTaskAsync(const std::vector<uint32_t>& subtaskIds) {
     if (g_storyTaskRunning.load() || g_taskZoneRunning.load()) {
-        UpdateStoryTaskUi(L"主线任务：已有任务区流程在运行", true);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đang có quy trình Khu Nhiệm Vụ chạy", true);
         return FALSE;
     }
 
     if (g_battleSixAuto.IsInBattle() || g_battleSixAuto.IsAutoMatching() || g_shuangtaiAuto.IsRunning()) {
-        UpdateStoryTaskUi(L"主线任务：请先停止其他自动战斗", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vui lòng dừng tự động chiến đấu khác trước", false);
         return FALSE;
     }
 
     if (g_LastGameSocket == 0 || g_userId.load() == 0) {
-        UpdateStoryTaskUi(L"主线任务：请先进入游戏", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vui lòng vào game trước", false);
         return FALSE;
     }
 
@@ -1486,13 +1485,13 @@ BOOL StartStoryTaskAsync(const std::vector<uint32_t>& subtaskIds) {
 
     delete taskData;
     g_storyTaskRunning = false;
-    UpdateStoryTaskUi(L"主线任务：启动失败", false);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Khởi động thất bại", false);
     return FALSE;
 }
 
 VOID StopStoryTask() {
     if (!g_storyTaskRunning.load()) {
-        UpdateStoryTaskUi(L"主线任务：已停止", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đã dừng", false);
         return;
     }
     // 先切会话号再清运行标记：否则 worker 可能在「运行标记已清、会话号未变」的
@@ -1512,7 +1511,7 @@ VOID StopStoryTask() {
     for (uint32_t opcode : kStoryCancelOpcodes) {
         ResponseWaiter::CancelWait(opcode);
     }
-    UpdateStoryTaskUi(L"主线任务：已停止", false);
+    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đã dừng", false);
 }
 
 void StoryTaskOnDialogResponse(const GamePacket& packet) {
@@ -1782,11 +1781,11 @@ void StoryTaskOnNpcTaskListResponse(const GamePacket& packet) {
     // 诊断回显：把服务端真实下发的字段打到状态栏，便于对照 AS3 TaskParse.onReqNPCTaskList
     // 逐字段核对（该回包布局在真机上仍未验证，见 docs/task-automation-mainline-dialog-contract.md §4）。
     {
-        std::wstring dump = L"主线任务：NPCTASKLIST npc=" + std::to_wstring(npcId) +
+        std::wstring dump = L"Nhiệm vụ chính tuyến: NPCTASKLIST npc=" + std::to_wstring(npcId) +
                             L" type=" + std::to_wstring(listType) +
                             L" count=" + std::to_wstring(taskCount) +
                             L" canReceive=" + (canReceive ? L"1" : L"0") +
-                            L" 采用dialogId=" + std::to_wstring(dialogId) +
+                            L" dùng dialogId=" + std::to_wstring(dialogId) +
                             L" headerDialogId=" + std::to_wstring(headerDialogId) +
                             L" bodyInts=[";
         for (size_t i = 0; i + 4 <= packet.body.size() && i < 40; i += 4) {

@@ -60,7 +60,7 @@ bool ProbeActivityOpenUI(uint32_t activityId) {
 void QueryActivityCountsAsync() {
     bool expected = false;
     if (!g_activityCountRefreshing.compare_exchange_strong(expected, true)) {
-        UIBridge::Instance().UpdateHelperText(L"正在刷新活动次数，请稍候...");
+        UIBridge::Instance().UpdateHelperText(L"Đang làm mới lượt hoạt động, vui lòng đợi...");
         return;
     }
 
@@ -77,7 +77,7 @@ void QueryActivityCountsAsync() {
         GetLatestActivityIds(activityIds);
         const int activityCount = static_cast<int>(activityIds.size());
         if (activityCount == 0) {
-            UIBridge::Instance().UpdateHelperText(L"没有当前周活动可查询");
+            UIBridge::Instance().UpdateHelperText(L"Không có hoạt động tuần này để tra cứu");
             return 0;
         }
 
@@ -86,7 +86,7 @@ void QueryActivityCountsAsync() {
             for (const uint32_t activityId : activityIds) {
                 ReportActivityCount(activityId, -1);
             }
-            UIBridge::Instance().UpdateHelperText(L"未连接游戏，无法获取活动次数");
+            UIBridge::Instance().UpdateHelperText(L"Chưa kết nối game, không thể lấy lượt hoạt động");
             return 0;
         }
 
@@ -100,10 +100,10 @@ void QueryActivityCountsAsync() {
 
             const uint32_t activityId = activityIds[static_cast<std::size_t>(i)];
 
-            wchar_t progress[128];
+            wchar_t progress[512];
             swprintf_s(
                 progress,
-                L"正在获取活动次数 (%d/%d)：%s",
+                L"Đang lấy lượt hoạt động (%d/%d): %s",
                 i + 1,
                 activityCount,
                 GetLatestActivityName(activityId));
@@ -156,10 +156,10 @@ void QueryActivityCountsAsync() {
         }
 
         if (ManagedThread::StopRequested()) return 0;
-        wchar_t summary[160];
+        wchar_t summary[512];
         swprintf_s(
             summary,
-            L"刷新完成：当前活动查询成功 %d 个，未取得次数 %d 个",
+            L"Làm mới xong: Tra cứu thành công %d hoạt động, chưa lấy được %d",
             availableCount,
             unavailableCount);
         UIBridge::Instance().UpdateHelperText(summary);
@@ -172,5 +172,5 @@ void QueryActivityCountsAsync() {
     }
 
     g_activityCountRefreshing = false;
-    UIBridge::Instance().UpdateHelperText(L"刷新活动次数失败：无法创建查询线程");
+    UIBridge::Instance().UpdateHelperText(L"Làm mới lượt hoạt động thất bại: Không thể tạo luồng tra cứu");
 }

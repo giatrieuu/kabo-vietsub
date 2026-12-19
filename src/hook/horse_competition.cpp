@@ -549,7 +549,7 @@ void HorseGameMainLoop() {
         // 甚至把这一局的奖励吞掉。与其空跑到看门狗，不如立刻中止交给外层重试：
         // 外层会退房、重新匹配，一轮的成本远低于白跑一整局。
         if (playGameFailStreak >= kMaxPlayGameFailStreak) {
-            NotifyHorseProgress(L"连续多次无法上报比赛进度（连接可能已断开），中止本局");
+            NotifyHorseProgress(L"Nhiều lần liên tiếp không gửi được tiến độ đua (có thể mất kết nối), hủy ván này");
             state.raceAborted = true;
             break;
         }
@@ -1023,7 +1023,7 @@ void HandleHorseStartGameResponse(HorseCompetitionState& state, const std::strin
     if (!HorseSelfAttrsReady(state)) {
         // 真取不到就不硬跑（StartHorseCompetitionGame 会置 raceAborted 让外层退房重来），
         // 同时把样包打出来，方便对着实际包结构核对字段名。
-        NotifyHorseProgress(L"开局包里没找到本方的 horse_info，样包：" +
+        NotifyHorseProgress(L"Không tìm thấy horse_info của bản thân trong gói mở màn, gói mẫu: " +
                             MakeJsonPreview(json, 400));
     }
     if (!state.isGaming) {
@@ -1128,11 +1128,11 @@ void HandleHorseRoomStatusResponse(HorseCompetitionState& state, const std::stri
         // 上一局残留的 ROOM_STATUS=INGAME 会在这里触发一次「幽灵起跑」——myInfo 刚被
         // 清空，起跑必然失败并置 raceAborted，白丢一轮。
         if (!state.isGaming && state.awaitingStart && state.inRoom && !state.roomGone) {
-            NotifyHorseProgress(L"房间状态显示比赛已开始，直接进入比赛");
+            NotifyHorseProgress(L"Trạng thái phòng báo cuộc đua đã bắt đầu, vào đua ngay");
             if (!StartHorseCompetitionGame()) {
                 // 属性没拿到（拿不到时 Start 会置 raceAborted）：交给外层按本轮放弃处理，
                 // 不要在这里补什么自造速度。
-                NotifyHorseProgress(L"房间已开局但本地缺少坐骑属性，本轮放弃");
+                NotifyHorseProgress(L"Phòng đã bắt đầu nhưng thiếu thuộc tính thú cưỡi cục bộ, bỏ qua lượt này");
             }
         }
     } else if (state.roomStatus == HORSE_ROOM_SETTLE) {
@@ -1220,7 +1220,7 @@ void HandleHorseEndGameResponse(HorseCompetitionState& state, const GamePacket& 
             return;
         }
         state.receivedEndGame = true;
-        NotifyHorseProgress(L"服务器已结算本局（本地未能参赛），进入下一轮");
+        NotifyHorseProgress(L"Máy chủ đã tổng kết ván này (cục bộ chưa kịp tham gia), sang lượt tiếp theo");
         return;
     }
 
@@ -1229,7 +1229,7 @@ void HandleHorseEndGameResponse(HorseCompetitionState& state, const GamePacket& 
     reader.I32();
 
     if (result != 0) {
-        NotifyHorseProgress(L"游戏异常结束，立即退出房间准备下一轮");
+        NotifyHorseProgress(L"Trận đấu kết thúc bất thường, thoát phòng ngay để chuẩn bị lượt tiếp theo");
         state.abnormalRoundEnd = true;
         state.receivedEndGame = true;
         SetHorsePhase(state, HORSE_PHASE_FINISHED);
@@ -1250,11 +1250,11 @@ void HandleHorseEndGameResponse(HorseCompetitionState& state, const GamePacket& 
         // 丢掉会让每一局都白等到超时，只能照旧采纳并把样包打出来便于核对。
         if (myRankJson.empty() && g_userId.load() != 0 && !state.localFinished) {
             if (CountJsonObjectsWithPlayerId(rankListJson) > 0) {
-                NotifyHorseProgress(L"收到一份不含自己的结算包，按迟到包忽略：" +
+                NotifyHorseProgress(L"Nhận gói tổng kết không có tên mình, bỏ qua như gói đến trễ: " +
                                     MakeJsonPreview(rankListJson, 180));
                 return;
             }
-            NotifyHorseProgress(L"结算包里解析不到 player_id，先按完成处理，样包：" +
+            NotifyHorseProgress(L"Không phân tích được player_id trong gói tổng kết, tạm tính hoàn tất, gói mẫu: " +
                                 MakeJsonPreview(rankListJson, 200));
         }
 
@@ -1270,17 +1270,17 @@ void HandleHorseEndGameResponse(HorseCompetitionState& state, const GamePacket& 
                 }
             }
 
-            std::wstring msg = L"游戏结束！排名第" + std::to_wstring(myRank) +
-                L"，point=" + std::to_wstring(myPoint);
+            std::wstring msg = L"Trận đấu kết thúc! Hạng " + std::to_wstring(myRank) +
+                L", điểm=" + std::to_wstring(myPoint);
             if (myCostTime > 0) {
-                msg += L"，用时=" + std::to_wstring(myCostTime) + L"秒";
+                msg += L", thời gian=" + std::to_wstring(myCostTime) + L" giây";
             }
             if (myHorseIid > 0) {
-                msg += L"，坐骑IID=" + std::to_wstring(myHorseIid);
+                msg += L", IID thú cưỡi=" + std::to_wstring(myHorseIid);
             }
             NotifyHorseProgress(msg);
         } else {
-            NotifyHorseProgress(L"游戏结束！未在排名列表中找到自己，原始排名=" + MakeJsonPreview(rankListJson, 180));
+            NotifyHorseProgress(L"Trận đấu kết thúc! Không thấy tên mình trong bảng xếp hạng, dữ liệu gốc=" + MakeJsonPreview(rankListJson, 180));
         }
     }
 
@@ -1325,15 +1325,15 @@ void SetHorseProgressCallback(HorseProgressCallback callback) {
 void RequestStopHorseCompetition() {
     auto& state = ActivityStateManager::Instance().GetHorseCompetitionState();
     if (!state.isRunning) {
-        NotifyHorseProgress(L"坐骑大赛当前未在运行");
+        NotifyHorseProgress(L"Đua Thú Cưỡi hiện không chạy");
         return;
     }
 
     state.stopRequested = true;
     if (state.isGaming) {
-        NotifyHorseProgress(L"已请求停止，当前局完成后将自动停止");
+        NotifyHorseProgress(L"Đã yêu cầu dừng, sẽ tự dừng sau khi hoàn tất ván này");
     } else {
-        NotifyHorseProgress(L"已请求停止，当前流程将尽快结束");
+        NotifyHorseProgress(L"Đã yêu cầu dừng, quy trình hiện tại sẽ sớm kết thúc");
     }
 }
 
@@ -1647,7 +1647,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
     if (alreadyRunning) {
         // 提示放到锁外：持 g_horseRunMutex 调 UI 回调没有好处，回调里若再触发
         // 坐骑命令就是自锁（非递归 mutex）。
-        NotifyHorseProgress(L"坐骑大赛正在运行中，请勿重复启动");
+        NotifyHorseProgress(L"Đua Thú Cưỡi đang chạy, vui lòng không khởi động lại");
         return FALSE;
     }
 
@@ -1700,7 +1700,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                 // 必须提示出来，否则用户只看到游戏内那句报错，不知道工具已经停了。
                 // 文案要写实际行为：下一轮首轮不会再补发 EXIT_ROOM（everJoined 是 false），
                 // 真正的兜底是「入房 6 秒超时 → 标记 everJoined → 退房后重试」。
-                finalMessage = L"退房确认未收到，服务器可能仍认为你在房间里；下次入房超时会自动清房重试";
+                finalMessage = L"Chưa nhận được xác nhận thoát phòng, máy chủ có thể vẫn tính bạn ở trong phòng; lần vào phòng tới nếu hết thời gian chờ sẽ tự dọn phòng và thử lại";
                 NotifyHorseProgress(finalMessage, HorseProgressPhase::Stopping);
             }
         }
@@ -1729,7 +1729,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
             // 说明房间其实是能进的，之前那几次等不到开局不该继续累计到三次上限。
             startGiveUpStreak = 0;
         }
-        NotifyHorseProgress(message + L"（第 " + std::to_wstring(consecutiveFailures) + L" 次）",
+        NotifyHorseProgress(message + L" (lần " + std::to_wstring(consecutiveFailures) + L")",
                             HorseProgressPhase::Waiting);
         StopHorseCompetitionGame();
         lastExitConfirmed = LeaveHorseRoomAndConfirm(400);
@@ -1748,16 +1748,16 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         if (startGiveUpStreak >= kMaxStartGiveUpStreak) {
             state.isRunning = false;
             NotifyHorseProgress(
-                L"连续 " + std::to_wstring(startGiveUpStreak) +
-                L" 次等满 10 分钟仍未开局，房间一直凑不齐人，已停止。"
-                L"（该时段可能没有其他玩家参赛，稍后重新启动即可）", HorseProgressPhase::Failed);
+                L"Liên tiếp " + std::to_wstring(startGiveUpStreak) +
+                L" lần chờ đủ 10 phút vẫn chưa khai cuộc, phòng không đủ người, đã dừng. "
+                L"(Khung giờ này có thể không có người chơi khác, hãy khởi động lại sau)", HorseProgressPhase::Failed);
             return TRUE;
         }
         if (hardFailureStreak >= kMaxHardFailureStreak) {
             state.isRunning = false;
             NotifyHorseProgress(
-                L"连续 " + std::to_wstring(hardFailureStreak) +
-                L" 次操作失败，活动可能未开启或服务器维护中，已停止。", HorseProgressPhase::Failed);
+                L"Liên tiếp " + std::to_wstring(hardFailureStreak) +
+                L" lần thao tác thất bại, hoạt động có thể chưa mở hoặc máy chủ đang bảo trì, đã dừng.", HorseProgressPhase::Failed);
             return TRUE;
         }
 
@@ -1778,7 +1778,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         } else if (needUiInfo) {
             SetHorsePhase(state, HORSE_PHASE_FETCHING_UI_INFO);
 
-            NotifyHorseProgress(L"正在获取活动信息...", HorseProgressPhase::Waiting);
+            NotifyHorseProgress(L"Đang lấy thông tin hoạt động...", HorseProgressPhase::Waiting);
             SendHorseUIInfoPacket();
             const int uiInfoWaitSeq = state.uiInfoSeq.load();
 
@@ -1790,13 +1790,13 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                     },
                     3000) != HorseWaitOutcome::Signalled) {
                 if (state.stopRequested) {
-                    return stopAndReturn(L"坐骑大赛已按请求停止");
+                    return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
                 }
-                retryAndContinue(L"获取活动信息超时，稍后重试");
+                retryAndContinue(L"Lấy thông tin hoạt động hết thời gian chờ, sẽ thử lại sau");
                 continue;
             }
 
-            NotifyHorseProgress(L"活动信息获取成功，剩余点数: " +
+            NotifyHorseProgress(L"Lấy thông tin hoạt động thành công, điểm còn lại: " +
                                 std::to_wstring(state.resDayPoint.load()));
             needUiInfo = false;
             haveFreshPoints = true;
@@ -1804,7 +1804,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
 
         if (haveFreshPoints && state.resDayPoint <= 0) {
             state.isRunning = false;
-            NotifyHorseProgress(L"坐骑大赛已完成：今日骑乘点已刷满", HorseProgressPhase::Idle);
+            NotifyHorseProgress(L"Đua Thú Cưỡi đã hoàn tất: Đã đạt tối đa điểm cưỡi hôm nay", HorseProgressPhase::Idle);
             return TRUE;
         }
 
@@ -1812,20 +1812,20 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         // 本工具以临时坐骑参赛（join_game 本身不带坐骑参数），故不阻断，只提示一次以便排查。
         if (!rideHintShown && state.isRide.load() <= 0) {
             rideHintShown = true;
-            NotifyHorseProgress(L"提示：当前未检测到已骑乘坐骑，将以临时坐骑参赛");
+            NotifyHorseProgress(L"Lưu ý: Chưa phát hiện thú cưỡi đang cưỡi, sẽ thi đấu bằng thú cưỡi tạm");
         }
 
         if (state.stopRequested) {
-            return stopAndReturn(L"坐骑大赛已按请求停止");
+            return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
         }
 
-        NotifyHorseProgress(L"正在加入游戏房间...", HorseProgressPhase::Waiting);
+        NotifyHorseProgress(L"Đang vào phòng đấu...", HorseProgressPhase::Waiting);
 
         // 只有「真的进过房间」才需要清残留房籍。首轮不发：这时我们不在任何房间里，
         // 凭空一个 EXIT_ROOM 会让服务器把这次会话记成异常退出，之后即使 JOIN 回了包
         // 也不给推开局（实测就是首轮入房成功但 20 秒不开赛）。
         if (everJoined && !lastExitConfirmed) {
-            NotifyHorseProgress(L"先清理上一轮的房间状态...", HorseProgressPhase::Waiting);
+            NotifyHorseProgress(L"Đang dọn trạng thái phòng của lượt trước...", HorseProgressPhase::Waiting);
             // acceptSentOnly：不在房间时服务器不会回 EXIT_ROOM，等确认只会白等。
             lastExitConfirmed = LeaveHorseRoomAndConfirm(300, true);
         }
@@ -1835,7 +1835,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         if (!SendHorseJoinGamePacket()) {
             // 包都没发出去就别干等 6 秒了，直接进重试。
             state.awaitingStart = false;
-            retryAndContinue(L"发送入房请求失败，重试");
+            retryAndContinue(L"Gửi yêu cầu vào phòng thất bại, thử lại");
             continue;
         }
 
@@ -1844,23 +1844,23 @@ BOOL StartOneKeyHorseCompetitionPacket() {
             HorseWaitOutcome::Signalled) {
             state.awaitingStart = false;
             if (state.stopRequested) {
-                return stopAndReturn(L"坐骑大赛已按请求停止");
+                return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
             }
             // 入房超时也必须退房：服务器侧可能仍把我们挂在旧房间里，
             // 下一次 JOIN_GAME 会直接回「已在房间」，形成死循环。
             // 同时按「可能已经进过房」处理：回包丢了但我们其实在房间里，
             // 下一轮入房前要先清残留房籍，否则会一直撞「已在房间」。
             everJoined = true;
-            retryAndContinue(L"加入房间超时，退房后重试");
+            retryAndContinue(L"Vào phòng hết thời gian chờ, thoát phòng rồi thử lại");
             continue;
         }
 
-        NotifyHorseProgress(L"成功加入房间，正在准备...");
+        NotifyHorseProgress(L"Đã vào phòng thành công, đang chuẩn bị...");
         everJoined = true;
         if (!SendHorseReadyPacket()) {
             // READY 发不出去就开局无望，别白等 20 秒；退房重来。
             state.awaitingStart = false;
-            retryAndContinue(L"发送准备请求失败，退房后重试");
+            retryAndContinue(L"Gửi yêu cầu sẵn sàng thất bại, thoát phòng rồi thử lại");
             continue;
         }
 
@@ -1870,7 +1870,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         // 比赛一帧都不跑，外层白等满超时。AS3 同样只在未开局时改房间状态
         // （HorseModel.as:181 的 `if(RoomInfoData.instance.status != status)`）。
         if (!state.isGaming) {
-            NotifyHorseProgress(L"已准备，等待其他玩家加入...", HorseProgressPhase::Waiting);
+            NotifyHorseProgress(L"Đã sẵn sàng, đang chờ người chơi khác tham gia...", HorseProgressPhase::Waiting);
             SetHorsePhase(state, HORSE_PHASE_WAITING_START);
         }
 
@@ -1927,22 +1927,22 @@ BOOL StartOneKeyHorseCompetitionPacket() {
             }
             if (sinceNotify >= kWaitNotifyMs) {
                 sinceNotify = 0;
-                NotifyHorseProgress(L"仍在等待其他玩家加入（已等待 " +
-                                    std::to_wstring(waitedMs / 1000) + L" 秒）...", HorseProgressPhase::Waiting);
+                NotifyHorseProgress(L"Vẫn đang chờ người chơi khác tham gia (đã chờ " +
+                                    std::to_wstring(waitedMs / 1000) + L" giây)...", HorseProgressPhase::Waiting);
             }
         }
         if (!state.isGaming) {
             const bool missedHorseInfo = state.raceAborted;
             state.awaitingStart = false;
             if (state.stopRequested) {
-                return stopAndReturn(L"坐骑大赛已按请求停止");
+                return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
             }
             if (state.receivedEndGame) {
                 // 本局在我们起跑之前就被服务器结算掉了（见 HandleHorseEndGameResponse：
                 // 错过 start_game 时服务器照样跑完并推结算）。这不属于本工具失败，不能
                 // 走下面的"长时间未开局"重试分支——那会记一次失败退避，还可能重复发
                 // EXIT_ROOM 撞「游戏开始无法退出房间」。
-                NotifyHorseProgress(L"本局已由服务器结算，退房后重新匹配");
+                NotifyHorseProgress(L"Ván này đã được máy chủ tổng kết, thoát phòng để ghép lại");
                 StopHorseCompetitionGame();
                 lastExitConfirmed = LeaveHorseRoomAndConfirm(400);
                 pendingDayPoint = -1;
@@ -1951,20 +1951,20 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                 continue;
             }
             if (missedHorseInfo) {
-                retryAndContinue(L"开局包缺少坐骑属性，退房后重新匹配");
+                retryAndContinue(L"Gói mở màn thiếu thuộc tính thú cưỡi, thoát phòng để ghép lại");
                 continue;
             }
             // 走到这里且已经等满 10 分钟，就是「房间凑不齐人」这一类失败：
             // 单独计数，连续三次就不再无限空转（见 kMaxStartGiveUpStreak）。
             const bool waitedFullTimeout = (waitedMs >= kStartGiveUpMs);
-            retryAndContinue(state.roomGone ? L"房间已关闭，重新匹配"
-                                            : L"长时间未开局，退房后重新匹配",
+            retryAndContinue(state.roomGone ? L"Phòng đã đóng, ghép trận lại"
+                                            : L"Lâu chưa khai cuộc, thoát phòng để ghép lại",
                              waitedFullTimeout);
             continue;
         }
 
         state.awaitingStart = false;
-        NotifyHorseProgress(L"游戏开始！正在比赛中...");
+        NotifyHorseProgress(L"Trận đấu bắt đầu! Đang đua...");
 
         // 结算等待必须分两段，不能用一个总上限：
         // - 比赛段（localFinished 之前）：进度严格按这只坐骑的真实速度推进，慢坐骑
@@ -2031,15 +2031,15 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                 const int budgetSeconds = GetHorseSettleBudgetSeconds(state);
                 if (budgetSeconds > 0) {
                     settleDeadlineTick = waitCount + budgetSeconds * 10;
-                    NotifyHorseProgress(L"按服务器下发的结算时间等待，预计 " +
-                                        std::to_wstring(budgetSeconds) + L" 秒", HorseProgressPhase::Waiting);
+                    NotifyHorseProgress(L"Đang chờ theo thời gian tổng kết máy chủ gửi, dự kiến " +
+                                        std::to_wstring(budgetSeconds) + L" giây", HorseProgressPhase::Waiting);
                 } else if (!state.isSettling && !state.receivedEndGame) {
                     // 时间戳没到齐，且服务器还没表示进入结算：下一 tick 再等，
                     // 给 ROOM_STATUS 一点时间。真的一直不来就靠比赛段预算收尾。
                 } else {
                     // 已经进入结算段却仍没有时间戳：60 秒兜底，只生效一次。
                     settleDeadlineTick = waitCount + kSettleFallbackTicks;
-                    NotifyHorseProgress(L"未拿到服务器结算时间，按 60 秒兜底等待", HorseProgressPhase::Waiting);
+                    NotifyHorseProgress(L"Chưa nhận được thời gian tổng kết từ máy chủ, chờ dự phòng 60 giây", HorseProgressPhase::Waiting);
                 }
                 if (settleDeadlineTick > waitLimit) {
                     waitLimit = settleDeadlineTick;
@@ -2055,7 +2055,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                 }
                 ++roomGoneTicks;
                 if (roomGoneTicks > 30) {
-                    NotifyHorseProgress(L"房间已关闭，本局提前结束");
+                    NotifyHorseProgress(L"Phòng đã đóng, ván này kết thúc sớm");
                     stoppedByRoomGone = true;
                     break;
                 }
@@ -2067,17 +2067,17 @@ BOOL StartOneKeyHorseCompetitionPacket() {
 
             if (state.localFinished && !localFinishNotified) {
                 localFinishNotified = true;
-                NotifyHorseProgress(L"比赛已完成，等待服务器确认...", HorseProgressPhase::Waiting);
+                NotifyHorseProgress(L"Đã hoàn tất chặng đua, đang chờ máy chủ xác nhận...", HorseProgressPhase::Waiting);
             }
 
             if (state.isSettling && !settlingNotified) {
                 settlingNotified = true;
-                NotifyHorseProgress(L"游戏即将结束，等待服务器结算...", HorseProgressPhase::Waiting);
+                NotifyHorseProgress(L"Trận đấu sắp kết thúc, đang chờ máy chủ tổng kết...", HorseProgressPhase::Waiting);
             }
 
             if (state.receivedEndGame && !endGameNotified) {
                 endGameNotified = true;
-                NotifyHorseProgress(L"服务器已确认，游戏即将完成...", HorseProgressPhase::Waiting);
+                NotifyHorseProgress(L"Máy chủ đã xác nhận, trận đấu sắp hoàn tất...", HorseProgressPhase::Waiting);
             }
 
             if (waitCount % 100 == 0) {
@@ -2085,28 +2085,28 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                     100, static_cast<int>(state.distance.load() * 100 /
                                           HorseCompetitionState::ROUTE_DISTANCE));
                 if (!state.localFinished) {
-                    NotifyHorseProgress(L"比赛进行中... 进度: " + std::to_wstring(progress) + L"%");
+                    NotifyHorseProgress(L"Đang thi đấu... Tiến độ: " + std::to_wstring(progress) + L"%");
                 } else if (!state.receivedEndGame) {
-                    NotifyHorseProgress(L"等待服务器确认... (进度: " + std::to_wstring(progress) + L"%)",
+                    NotifyHorseProgress(L"Đang chờ máy chủ xác nhận... (Tiến độ: " + std::to_wstring(progress) + L"%)",
                                         HorseProgressPhase::Waiting);
                 }
             }
         }
 
         if (stoppedByUser) {
-            return stopAndReturn(L"坐骑大赛已按请求停止");
+            return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
         }
 
         if (!state.isFinished) {
             // 看门狗中止：进度卡死，本局已经没有意义，退房重排。
             if (state.raceAborted) {
-                retryAndContinue(L"比赛进度长时间无进展，已中止本局，退房后重新匹配");
+                retryAndContinue(L"Tiến độ đua lâu không tăng, đã hủy ván này, thoát phòng để ghép lại");
                 continue;
             }
             // 房间被解散：结算可能早就发过了，只是我们没等到。这种不该记失败，
             // 但也不能当「正常刷完」清零计数——保持原值，避免把一次真实异常洗掉。
             if (stoppedByRoomGone) {
-                NotifyHorseProgress(L"房间已关闭，退房后重新匹配...");
+                NotifyHorseProgress(L"Phòng đã đóng, thoát phòng để ghép lại...");
                 StopHorseCompetitionGame();
                 lastExitConfirmed = LeaveHorseRoomAndConfirm(400);
                 ManagedThread::SleepCancellable(HorseRetryBackoffMs(consecutiveFailures));
@@ -2115,7 +2115,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
 
             // 单局没等到结算：计一次失败，退房后继续下一局。
             // 这里绝不能终止整条流程——一次服务器抖动就要整轮重来的体验太差。
-            retryAndContinue(L"本局未等到结算，退房后重试");
+            retryAndContinue(L"Ván này chưa nhận được tổng kết, thoát phòng rồi thử lại");
             continue;
         }
 
@@ -2124,7 +2124,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         if (state.abnormalRoundEnd) {
             // 服务器明确回 result != 0：本局被判异常（没跑完 / 被判作弊 / 房间异常）。
             // 这不算「正常刷完」，不能清零失败计数，否则一直异常也发现不了。
-            retryAndContinue(L"本局异常提前结束，退房后重新匹配");
+            retryAndContinue(L"Ván này kết thúc sớm bất thường, thoát phòng để ghép lại");
             continue;
         }
 
@@ -2137,12 +2137,12 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         if (!state.localFinished && finishedRatio < 0.9) {
             // 服务器提前结束了这一局（进度被判定异常，或者房间被人拉走）。
             // 不能当「正常刷完」，否则失败计数被清零、问题永远发现不了。
-            retryAndContinue(L"本局被服务器提前结束，仅跑到 " +
-                             std::to_wstring(static_cast<int>(finishedRatio * 100)) + L"%，重新匹配");
+            retryAndContinue(L"Ván này bị máy chủ kết thúc sớm, mới chạy được " +
+                             std::to_wstring(static_cast<int>(finishedRatio * 100)) + L"%, ghép trận lại");
             continue;
         }
 
-        NotifyHorseProgress(L"比赛完成！正在退出...", HorseProgressPhase::Waiting);
+        NotifyHorseProgress(L"Hoàn tất cuộc đua! Đang thoát...", HorseProgressPhase::Waiting);
         // 一局正常走完就清零失败计数：只有「连续」失败才累积。
         consecutiveFailures = 0;
         // 放弃计数同理：这一局完整跑完了，说明活动开着、房间能凑人、包也发得出去，
@@ -2165,12 +2165,12 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         }
 
         if (state.stopRequested) {
-            return stopAndReturn(L"坐骑大赛已按请求停止", /*alreadyLeft=*/true);
+            return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu", /*alreadyLeft=*/true);
         }
 
         // 没提前取到就退回「下一轮开头重新拉」的老路径，功能不受影响。
         needUiInfo = (pendingDayPoint < 0);
-        NotifyHorseProgress(L"本局完成，准备继续刷取剩余骑乘点...");
+        NotifyHorseProgress(L"Hoàn tất ván này, chuẩn bị cày tiếp điểm cưỡi còn lại...");
         // 原先这里还有一次 150ms 的「局间间隔」sleep，已删除：上面的
         // LeaveHorseRoomAndConfirm 无论成败都已经等了一轮往返（最长 400ms），
         // 再补一次固定等待没有意义。

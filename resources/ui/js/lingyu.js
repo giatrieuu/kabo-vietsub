@@ -2,12 +2,21 @@
         window.currentLingyuData = { items: [] };
         window.selectedLingyuIndices = new Set();
 
+        function escapeLingyuHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         window.updateLingyuUI = function(jsonStr) {
             let data;
             try {
                 data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
             } catch (error) {
-                console.warn('灵玉列表解析失败', error);
+                console.warn('Phân tích danh sách Linh Ngọc thất bại', error);
                 return;
             }
             if (!data || !Array.isArray(data.items)) return;
@@ -35,12 +44,12 @@
 
             listContainer.innerHTML = '';
             if (!items || items.length === 0) {
-                listContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--color-text-tertiary); font-size: 10.5px;">暂无灵玉数据</div>';
-                if (countElement) countElement.textContent = '0 个灵玉';
+                listContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--color-text-tertiary); font-size: 10.5px;">Chưa có dữ liệu Linh Ngọc</div>';
+                if (countElement) countElement.textContent = '0 Linh Ngọc';
                 return;
             }
 
-            if (countElement) countElement.textContent = items.length + ' 个灵玉';
+            if (countElement) countElement.textContent = items.length + ' Linh Ngọc';
 
             items.forEach(item => {
                 const isSelected = window.selectedLingyuIndices.has(String(item.symmIndex));
@@ -69,23 +78,23 @@
                     }
                 };
 
-                const petName = item.petName || '无';
+                const petName = item.petName || 'Không';
                 const petColor = item.petName ? 'var(--color-primary)' : 'var(--color-text-tertiary)';
-                const symmName = item.symmName || '未知';
+                const symmName = item.symmName || 'Chưa rõ';
 
                 let attrHtml = '';
                 if (item.nativeList && item.nativeList.length > 0) {
                     item.nativeList.forEach(attr => {
-                        attrHtml += `<span style="display: inline-block; background: #e8f5e8; color: #2e7d32; padding: 1px 3px; border-radius: 2px; margin-right: 2px; font-weight: 500; font-size: 9.5px;">${escapeHtml(attr.nativeName)}:${attr.nativeValue}</span>`;
+                        attrHtml += `<span style="display: inline-block; background: #e8f5e8; color: #2e7d32; padding: 1px 3px; border-radius: 2px; margin-right: 2px; font-weight: 500; font-size: 9.5px;">${escapeLingyuHtml(attr.nativeName)}:${attr.nativeValue}</span>`;
                     });
                 } else {
-                    attrHtml = '<span style="color: var(--color-text-tertiary); font-size: 10.5px;">无</span>';
+                    attrHtml = '<span style="color: var(--color-text-tertiary); font-size: 10.5px;">Không</span>';
                 }
 
                 row.innerHTML = `
-                    <div style="text-align: center; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px;">${escapeHtml(symmName)}</div>
+                    <div style="text-align: center; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px;">${escapeLingyuHtml(symmName)}</div>
                     <div style="text-align: center; color: var(--color-text-secondary); font-size: 10.5px;">${item.symmIndex}</div>
-                    <div style="text-align: center; color: ${petColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px;">${escapeHtml(petName)}</div>
+                    <div style="text-align: center; color: ${petColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px;">${escapeLingyuHtml(petName)}</div>
                     <div style="display: flex; flex-wrap: wrap; gap: 2px; font-size: 9.5px;">${attrHtml}</div>
                 `;
 
@@ -117,7 +126,7 @@
             if (!exists) {
                 window.decomposeQueue.push({
                     index: indexStr,
-                    name: item.symmName || '未知',
+                    name: item.symmName || 'Chưa rõ',
                     level: item.symmLevel || 'N',
                     attrs: item.nativeList ? item.nativeList.map(attr => `${attr.nativeName}:${attr.nativeValue}`).join(',') : ''
                 });
@@ -132,11 +141,11 @@
             if (!infoDiv) return;
 
             if (window.selectedLingyuIndices.size === 0) {
-                infoDiv.innerHTML = '请从左侧列表选择灵玉';
+                infoDiv.innerHTML = 'Vui lòng chọn Linh Ngọc từ danh sách bên trái';
                 return;
             }
 
-            let html = `<div style="font-weight: 600; color: var(--color-primary); margin-bottom: 4px; border-bottom: 1px solid var(--color-border); padding-bottom: 2px;">已选择 (${window.selectedLingyuIndices.size})</div>`;
+            let html = `<div style="font-weight: 600; color: var(--color-primary); margin-bottom: 4px; border-bottom: 1px solid var(--color-border); padding-bottom: 2px;">Đã chọn (${window.selectedLingyuIndices.size})</div>`;
 
             // 找到对应的灵玉对象并显示
             const selectedItems = (window.currentLingyuData.items || []).filter(item =>
@@ -148,10 +157,10 @@
                 html += `
                     <div style="margin-bottom: 4px; padding: 2px; border-radius: 2px; background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05);">
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="font-weight: 500;">${item.symmName}</span>
-                            <span style="color: var(--color-text-tertiary);">#${item.symmIndex}</span>
+                            <span style="font-weight: 500;">${escapeLingyuHtml(item.symmName || 'Chưa rõ')}</span>
+                            <span style="color: var(--color-text-tertiary);">#${escapeLingyuHtml(item.symmIndex)}</span>
                         </div>
-                        <div style="font-size: 8.5px; color: var(--color-text-secondary);">${attrs || '无属性'}</div>
+                        <div style="font-size: 8.5px; color: var(--color-text-secondary);">${escapeLingyuHtml(attrs || 'Không có thuộc tính')}</div>
                     </div>
                 `;
             });
@@ -205,12 +214,12 @@
                 }
 
                 if (window.decomposeQueue.length === 0) {
-                    listContainer.innerHTML = '<div style="text-align:center;padding:10px;color:var(--color-text-tertiary);font-size:10.5px;">未添加灵玉</div>';
-                    if (countElement) countElement.textContent = '已添加: 0 个灵玉';
+                    listContainer.innerHTML = '<div style="text-align:center;padding:10px;color:var(--color-text-tertiary);font-size:10.5px;">Chưa thêm Linh Ngọc</div>';
+                    if (countElement) countElement.textContent = 'Đã thêm: 0 Linh Ngọc';
                     return;
                 }
 
-                if (countElement) countElement.textContent = '已添加: ' + window.decomposeQueue.length + ' 个灵玉';
+                if (countElement) countElement.textContent = 'Đã thêm: ' + window.decomposeQueue.length + ' Linh Ngọc';
 
                 // 使用flexbox布局，一行显示两个项目
                 var html = '<div style="display:flex;flex-wrap:wrap;gap:3px;">';
@@ -219,15 +228,15 @@
                     // 每个项目包含序号、名称、属性和删除按钮
                     html += '<div style="flex:1;min-width:130px;max-width:220px;display:flex;align-items:center;padding:3px 5px;border:1px solid var(--color-border);border-radius:3px;align-items:center;gap:4px;font-size:9.5px;">';
                     // 序号
-                    html += '<span style="display:inline-block;background:var(--color-background-secondary);color:var(--color-text-primary);padding:1px 4px;border-radius:2px;font-size:9.5px;font-weight:500;white-space:nowrap;flex-shrink:0;">#' + item.index + '</span>';
+                    html += '<span style="display:inline-block;background:var(--color-background-secondary);color:var(--color-text-primary);padding:1px 4px;border-radius:2px;font-size:9.5px;font-weight:500;white-space:nowrap;flex-shrink:0;">#' + escapeLingyuHtml(item.index) + '</span>';
                     // 名称
-                    html += '<span style="color:var(--color-text-primary);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">' + escapeHtml(item.name || '未知') + '</span>';
+                    html += '<span style="color:var(--color-text-primary);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">' + escapeLingyuHtml(item.name || 'Chưa rõ') + '</span>';
                     // 属性（简约显示）
                     if (item.attrs && item.attrs.length > 0) {
-                        html += '<span style="display:inline-block;background:#e8f5e8;color:#2e7d32;padding:1px 3px;border-radius:2px;font-weight:500;font-size:8.5px;flex-shrink:0;">' + escapeHtml(item.attrs) + '</span>';
+                        html += '<span style="display:inline-block;background:#e8f5e8;color:#2e7d32;padding:1px 3px;border-radius:2px;font-weight:500;font-size:8.5px;flex-shrink:0;">' + escapeLingyuHtml(item.attrs) + '</span>';
                     }
                     // 美化的删除按钮
-                    html += '<button onclick="window.removeItemFromDecomposeQueue(\'' + item.index + '\')" style="width:16px;height:16px;border:none;border-radius:50%;background:var(--color-text-tertiary);color:white;font-size:9.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:bold;">×</button>';
+                    html += '<button onclick="window.removeItemFromDecomposeQueue(\'' + escapeLingyuHtml(item.index) + '\')" style="width:16px;height:16px;border:none;border-radius:50%;background:var(--color-text-tertiary);color:white;font-size:9.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:bold;">×</button>';
                     html += '</div>';
                 }
                 html += '</div>';
@@ -238,16 +247,16 @@
 
         window.decomposeAllInQueue = function() {
             if (pendingDecomposeIndices) {
-                window.updateHelperText('正在分解中，请稍候…');
+                window.updateHelperText('Đang phân giải, vui lòng đợi…');
                 return;
             }
             const indices = window.decomposeQueue.map(item => item.index);
             if (!indices.length) {
-                window.updateHelperText('分解队列为空，请先添加灵玉');
+                window.updateHelperText('Hàng chờ phân giải trống, vui lòng thêm Linh Ngọc trước');
                 return;
             }
             if (!window.chrome || !window.chrome.webview || !window.chrome.webview.postMessage) {
-                window.updateHelperText('当前环境无法提交分解请求');
+                window.updateHelperText('Môi trường hiện tại không thể gửi yêu cầu phân giải');
                 return;
             }
             pendingDecomposeIndices = new Set(indices);
@@ -255,7 +264,7 @@
                 window.chrome.webview.postMessage({ type: 'decompose_lingyu_batch', indices });
             } catch (error) {
                 pendingDecomposeIndices = null;
-                window.updateHelperText('无法提交分解请求');
+                window.updateHelperText('Không thể gửi yêu cầu phân giải');
             }
         };
 

@@ -179,10 +179,10 @@ static void RunDailyTasks(DWORD flags) {
         const int execCount = remaining > 0 ? remaining : 0;
         bool deepDigComplete = countQueried && execCount > 0;
         if (!countQueried) {
-            UIBridge::Instance().UpdateHelperText(L"深度挖宝次数查询失败，已跳过，未发送开局请求");
+            UIBridge::Instance().UpdateHelperText(L"Tra cứu lượt Đào Kho Báu thất bại, đã bỏ qua và không gửi yêu cầu mở ván");
         } else if (execCount == 0) {
             ++completedCount;
-            UIBridge::Instance().UpdateHelperText(L"深度挖宝今日次数已用完");
+            UIBridge::Instance().UpdateHelperText(L"Đào Kho Báu hôm nay đã hết lượt");
         }
         for (int i = 0; i < execCount; i++) {
             if (ManagedThread::StopRequested()) {
@@ -272,9 +272,9 @@ static void RunDailyTasks(DWORD flags) {
     }
     
     if (!ManagedThread::StopRequested()) {
-        const std::wstring summary = L"日常活动结束：确认完成 " + std::to_wstring(completedCount) +
-            L"/" + std::to_wstring(totalCount) + L" 项，已发送但未确认 " +
-            std::to_wstring(sentWithoutConfirmation) + L" 项";
+        const std::wstring summary = L"Hoạt động ngày kết thúc: Đã xác nhận xong " + std::to_wstring(completedCount) +
+            L"/" + std::to_wstring(totalCount) + L" mục, đã gửi chưa xác nhận " +
+            std::to_wstring(sentWithoutConfirmation) + L" mục";
         UIBridge::Instance().ExecuteJS(L"if(window.updateDailyTaskStatus) window.updateDailyTaskStatus('" +
             UIBridge::EscapeJsonString(summary) + L"', false);");
         UIBridge::Instance().UpdateHelperText(summary);
@@ -287,7 +287,7 @@ void StartDailyTasksAsync(DWORD flags) {
     
     bool expected = false;
     if (!g_dailyTasksRunning.compare_exchange_strong(expected, true)) {
-        UIBridge::Instance().UpdateHelperText(L"日常活动仍在运行或清理，请勿重复启动");
+        UIBridge::Instance().UpdateHelperText(L"Hoạt động ngày đang chạy hoặc dọn dẹp, vui lòng không bấm lặp lại");
         return;
     }
     // 名称不具备去重语义；占用标记保留到业务与已确认会话清理真正结束。
@@ -299,9 +299,9 @@ void StartDailyTasksAsync(DWORD flags) {
     });
     if (!started) {
         g_dailyTasksRunning.store(false);
-        UIBridge::Instance().UpdateHelperText(L"日常活动线程启动失败，请稍后重试");
+        UIBridge::Instance().UpdateHelperText(L"Khởi tạo luồng Hoạt động ngày thất bại, vui lòng thử lại sau");
         UIBridge::Instance().ExecuteJS(
-            L"if(window.updateDailyTaskStatus) window.updateDailyTaskStatus(\"启动失败\", false);");
+            L"if(window.updateDailyTaskStatus) window.updateDailyTaskStatus(\"Khởi chạy thất bại\", false);");
     }
 }
 
