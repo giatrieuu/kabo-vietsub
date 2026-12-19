@@ -152,17 +152,25 @@ jobs:
             }
             $allOcx = @(Get-ChildItem -Path $flashExtract -Recurse -File -Filter '*64*.ocx')
             Write-Host ("Found 64-bit OCX candidates: " + (($allOcx | ForEach-Object { $_.FullName }) -join ', '))
-            $selected = $allOcx | Where-Object { $_.Name -notmatch '(?i)legacy|debug' } | Select-Object -First 1
+            $selected = $allOcx | Where-Object {
+              $_.FullName.Substring($flashExtract.Length) -notmatch '(?i)legacy|debug'
+            } | Select-Object -First 1
             if (-not $selected) {
-              $selected = $allOcx | Where-Object { $_.Name -notmatch '(?i)debug' } | Select-Object -First 1
+              $selected = $allOcx | Where-Object {
+                $_.FullName.Substring($flashExtract.Length) -notmatch '(?i)debug'
+              } | Select-Object -First 1
             }
             if (-not $selected) {
               throw 'No 64-bit Flash OCX found inside CleanFlash archive'
             }
             $destPath = 'build/bin/Release/Flash64.ocx'
             Copy-Item -Path $selected.FullName -Destination $destPath -Force
+            python -c "import pathlib; p = pathlib.Path('build/bin/Release/Flash64.ocx'); b = bytearray(p.read_bytes()); assert len(b) == 13853672, f'Unexpected OCX size: {len(b)}'; assert b[0x87820:0x87826] == bytes.fromhex('b801000000c3'), 'Missing CN geo-lock patch at 0x87820'; assert b[0x160EF0:0x160EF6] == bytes.fromhex('b801000000c3'), 'Missing oodAlert patch at 0x160EF0'; assert b[0x248F00:0x248F02] == bytes.fromhex('9090') and b[0x248F09:0x248F0B] == bytes.fromhex('9090'), 'Missing AllowList gate patch'; old = bytes.fromhex('000040463e6f7742'); new = bytes.fromhex('000000000000f07f'); cnt = b.count(old); b[:] = b.replace(old, new); p.write_bytes(b); print(f'Verified Release Flash64.ocx (13853672 bytes), neutralized {cnt} EOL timestamp(s)')"
+            if ($LASTEXITCODE -ne 0) {
+              throw 'Flash64.ocx Release patch verification failed'
+            }
             $staged = Get-Item $destPath
-            Write-Host "Staged $($selected.Name) -> $destPath ($($staged.Length) bytes)"
+            Write-Host "Staged $($selected.FullName.Substring($flashExtract.Length)) -> $destPath ($($staged.Length) bytes)"
           } finally {
             Remove-Item -Path $flashArchive, $flashExtract -Recurse -Force -ErrorAction SilentlyContinue
           }
