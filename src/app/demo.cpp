@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <dwmapi.h>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 #include <WebView2.h>
@@ -36,6 +37,7 @@
 #include "packet_io.h"
 #include "packet_hijack.h"
 #include "app_host.h"
+#include "flash_activex_loader.h"
 #include "packet_parser.h"
 #include "utils.h"
 #include "ui_bridge.h"
@@ -67,6 +69,7 @@ constexpr UINT kWebViewStartupErrorMessage = WM_APP + 1;
 HRESULT g_webViewStartupResult = S_OK;
 const wchar_t* g_webViewStartupError = nullptr;
 bool g_webViewEnvironmentRequestPending = false;
+FlashActiveX::RegistrationResult g_flashRegistration;
 
 }  // namespace
 
@@ -1060,6 +1063,16 @@ public:
             L"\",version:\"" + UIBridge::EscapeJsonString(WpeHook::APP_VERSION_W) + L"\"});");
         PacketParser::SendBossListToUI();
         PushStoryTaskDefinitionToUi();
+        if (!g_flashRegistration.available) {
+            if (g_flashRegistration.ocxPath.empty()) {
+                UIBridge::Instance().UpdateHelperText(
+                    L"Cảnh báo: Chưa tìm thấy Flash64.ocx cạnh WebView2Demo.exe (màn hình game sẽ bị vàng). Vui lòng giải nén đầy đủ cả Flash64.ocx cùng thư mục!");
+            } else {
+                UIBridge::Instance().UpdateHelperText(
+                    L"Cảnh báo: Không thể nạp Flash64.ocx (" + g_flashRegistration.ocxPath +
+                    L") — màn hình game có thể bị vàng.");
+            }
+        }
         return S_OK;
     }
 };
@@ -1177,7 +1190,16 @@ void StartWebView(HWND window) {
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
     (void)hPrevInstance;
-    (void)lpCmdLine;
+
+    if (lpCmdLine != nullptr && std::strstr(lpCmdLine, "--verify-flash") != nullptr) {
+        const HRESULT comHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        if (FAILED(comHr)) {
+            return 1;
+        }
+        const FlashActiveX::RegistrationResult flashResult = FlashActiveX::EnsurePortableFlashRegistered();
+        CoUninitialize();
+        return flashResult.available ? 0 : 2;
+    }
 
     // 注册窗口类 (使用 Unicode 版本)
     const wchar_t* CLASS_NAME = AppHost::kMainWindowClass;
@@ -1245,7 +1267,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         MessageBoxW(nullptr, L"Khởi tạo COM thất bại", L"Lỗi", MB_OK);
         return 1;
     }
-    
+
+    // Đăng ký Flash64.ocx di động theo từng người dùng (không cần quyền Admin) trước khi tạo Shell.Explorer.2.
+    g_flashRegistration = FlashActiveX::EnsurePortableFlashRegistered();
+    if (g_flashRegistration.available && g_flashRegistration.registeredPortable) {
+        const std::wstring logLine =
+            L"FlashActiveX: Registered portable Flash from " + g_flashRegistration.ocxPath + L"\n";
+        OutputDebugStringW(logLine.c_str());
+    }
+
     // 初始化ATL模块
     _Module.Init(nullptr, GetModuleHandleW(nullptr));
 

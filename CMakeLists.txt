@@ -18,6 +18,8 @@ set(INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(WebView2Demo WIN32
     ${SRC_DIR}/app/demo.cpp
     ${SRC_DIR}/app/app_host.cpp
+    ${SRC_DIR}/app/flash_activex_loader.cpp
+    ${INCLUDE_DIR}/core/flash_activex_loader.h
     ${SRC_DIR}/hook/response_waiter.cpp
     ${SRC_DIR}/hook/wpe_hook.cpp
     ${SRC_DIR}/hook/horse_competition.cpp
@@ -265,6 +267,7 @@ endif()
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src PREFIX "src" FILES
     ${SRC_DIR}/app/demo.cpp
     ${SRC_DIR}/app/app_host.cpp
+    ${SRC_DIR}/app/flash_activex_loader.cpp
     ${SRC_DIR}/protocol/packet_parser.cpp
     ${SRC_DIR}/protocol/battle_session.cpp
 )

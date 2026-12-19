@@ -129,9 +129,70 @@ jobs:
             Write-Host "::error::cmake build failed ($LASTEXITCODE): $errs"
             exit $LASTEXITCODE
           }
-      - name: Upload WebView2Demo.exe artifact
+      - name: Fetch and stage portable Flash64.ocx
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $flashUrl = 'https://github.com/darktohka/clean-flash-builds/releases/download/v1.54/ChineseFlash-Patched-Win-34.0.0.376.7z'
+          $flashArchive = Join-Path $env:RUNNER_TEMP 'cleanflash-34.0.0.376.7z'
+          $flashExtract = Join-Path $env:RUNNER_TEMP 'cleanflash-extract'
+          try {
+            Invoke-WebRequest -Uri $flashUrl -OutFile $flashArchive -UseBasicParsing
+            New-Item -ItemType Directory -Force -Path $flashExtract | Out-Null
+            $sevenZip = 'C:\Program Files\7-Zip\7z.exe'
+            if (-not (Test-Path $sevenZip)) {
+              $cmd = Get-Command 7z -ErrorAction Stop
+              $sevenZip = $cmd.Source
+            }
+            & $sevenZip x $flashArchive "-o$flashExtract" -y | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              throw "7z extraction failed with exit code $LASTEXITCODE"
+            }
+            $allOcx = @(Get-ChildItem -Path $flashExtract -Recurse -File -Filter '*64*.ocx')
+            Write-Host ("Found 64-bit OCX candidates: " + (($allOcx | ForEach-Object { $_.FullName }) -join ', '))
+            $selected = $allOcx | Where-Object { $_.Name -notmatch '(?i)legacy|debug' } | Select-Object -First 1
+            if (-not $selected) {
+              $selected = $allOcx | Where-Object { $_.Name -notmatch '(?i)debug' } | Select-Object -First 1
+            }
+            if (-not $selected) {
+              throw 'No 64-bit Flash OCX found inside CleanFlash archive'
+            }
+            $destPath = 'build/bin/Release/Flash64.ocx'
+            Copy-Item -Path $selected.FullName -Destination $destPath -Force
+            $staged = Get-Item $destPath
+            Write-Host "Staged $($selected.Name) -> $destPath ($($staged.Length) bytes)"
+          } finally {
+            Remove-Item -Path $flashArchive, $flashExtract -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - name: Verify portable Flash64.ocx COM registration and load
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exePath = (Resolve-Path 'build/bin/Release/WebView2Demo.exe').Path
+          $proc = Start-Process -FilePath $exePath -ArgumentList '--verify-flash' -Wait -PassThru -NoNewWindow
+          Write-Host "WebView2Demo.exe --verify-flash exited with code $($proc.ExitCode)"
+          if ($proc.ExitCode -ne 0) {
+            Write-Host "::error::Portable Flash COM verification failed with exit code $($proc.ExitCode)"
+            exit $proc.ExitCode
+          }
+          $psScript = @(
+            '$ErrorActionPreference = ''Stop'''
+            '$flash = New-Object -ComObject ''ShockwaveFlash.ShockwaveFlash.7'''
+            '$ver = $flash.GetVariable(''$version'')'
+            'if ([string]::IsNullOrWhiteSpace($ver)) { throw ''Empty Flash version'' }'
+            'Write-Host ("Verified ShockwaveFlash.ShockwaveFlash.7 version: " + $ver)'
+          ) -join "`n"
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($psScript))
+          & powershell.exe -NoProfile -Sta -EncodedCommand $encoded
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::STA COM ShockwaveFlash.ShockwaveFlash.7 verification failed ($LASTEXITCODE)"
+            exit $LASTEXITCODE
+          }
+      - name: Upload KaboVietsub-Win64 release bundle
         uses: actions/upload-artifact@v4
         with:
           name: KaboVietsub-Win64
-          path: build/bin/Release/WebView2Demo.exe
+          path: |
+            build/bin/Release/WebView2Demo.exe
+            build/bin/Release/Flash64.ocx
           if-no-files-found: error
