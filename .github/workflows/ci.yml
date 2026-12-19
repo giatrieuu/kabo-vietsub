@@ -8,6 +8,8 @@ on:
 jobs:
   battle-core:
     runs-on: windows-2022
+    permissions:
+      contents: write
     env:
       PYTHONUTF8: "1"
     steps:
@@ -196,3 +198,24 @@ jobs:
             build/bin/Release/WebView2Demo.exe
             build/bin/Release/Flash64.ocx
           if-no-files-found: error
+      - name: Publish KaboVietsub-Win64 GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundleZip = Join-Path $env:RUNNER_TEMP 'KaboVietsub-Win64.zip'
+          Compress-Archive -Path 'build/bin/Release/WebView2Demo.exe', 'build/bin/Release/Flash64.ocx' -DestinationPath $bundleZip -Force
+          $tag = 'v1.18-vietsub'
+          $ErrorActionPreference = 'Continue'
+          & gh release view $tag *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            & gh release upload $tag $bundleZip --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed ($LASTEXITCODE)" }
+          } else {
+            & gh release create $tag $bundleZip --title 'Hành Trình Kabo Vietsub v1.18 (Kèm Flash64)' --notes 'Bản build Windows 64-bit tự động kèm Flash64.ocx di động (giải nén cả 2 tệp cùng thư mục và chạy WebView2Demo.exe).' --target $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed ($LASTEXITCODE)" }
+          }
