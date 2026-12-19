@@ -8,6 +8,8 @@ on:
 jobs:
   battle-core:
     runs-on: windows-2022
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -16,11 +18,35 @@ jobs:
       - name: Install x64 vcpkg dependencies
         shell: pwsh
         run: |
-          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
-          $vcpkg = Join-Path $env:VCPKG_ROOT 'vcpkg.exe'
-          & $vcpkg install memorymodule:x64-windows webview2:x64-windows
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "VCPKG_ROOT=$env:VCPKG_ROOT" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          $ErrorActionPreference = 'Continue'
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if ([string]::IsNullOrWhiteSpace($vcpkgRoot) -or -not (Test-Path (Join-Path $vcpkgRoot 'vcpkg.exe'))) {
+            Write-Host "Preinstalled vcpkg not found (VCPKG_INSTALLATION_ROOT='$vcpkgRoot'); bootstrapping vcpkg..."
+            $vcpkgRoot = Join-Path $env:RUNNER_TEMP 'vcpkg'
+            if (-not (Test-Path $vcpkgRoot)) {
+              git clone --depth 1 https://github.com/microsoft/vcpkg.git $vcpkgRoot
+              if ($LASTEXITCODE -ne 0) {
+                Write-Host "::error::git clone vcpkg failed with exit code $LASTEXITCODE"
+                exit $LASTEXITCODE
+              }
+            }
+            & (Join-Path $vcpkgRoot 'bootstrap-vcpkg.bat') -disableMetrics
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::error::bootstrap-vcpkg.bat failed with exit code $LASTEXITCODE"
+              exit $LASTEXITCODE
+            }
+          }
+          $env:VCPKG_ROOT = $vcpkgRoot
+          $vcpkg = Join-Path $vcpkgRoot 'vcpkg.exe'
+          Write-Host "Using vcpkg at: $vcpkg"
+          $installOut = & $vcpkg install minhook:x64-windows memorymodule:x64-windows webview2:x64-windows 2>&1
+          $installOut | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            $tail = ($installOut | Select-Object -Last 15) -join ' | '
+            Write-Host "::error::vcpkg install failed ($LASTEXITCODE): $tail"
+            exit $LASTEXITCODE
+          }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Check Python script syntax
         run: python -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for p in Path('scripts').glob('*.py')]"
       - name: Check both embedding generators
@@ -71,9 +97,26 @@ jobs:
             Remove-Item -LiteralPath $output -Recurse -Force
           }
       - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        shell: pwsh
+        run: |
+          $out = cmake -S . -B build -G "Visual Studio 17 2022" -A x64 2>&1
+          $out | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            $tail = ($out | Select-Object -Last 20) -join ' | '
+            Write-Host "::error::cmake configure failed ($LASTEXITCODE): $tail"
+            exit $LASTEXITCODE
+          }
       - name: Build WebView2Demo (Release)
-        run: cmake --build build --config Release --target WebView2Demo
+        shell: pwsh
+        run: |
+          $out = cmake --build build --config Release --target WebView2Demo 2>&1
+          $out | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            $errs = ($out | Select-String -Pattern 'error ' | Select-Object -First 15) -join ' | '
+            if (-not $errs) { $errs = ($out | Select-Object -Last 20) -join ' | ' }
+            Write-Host "::error::cmake build failed ($LASTEXITCODE): $errs"
+            exit $LASTEXITCODE
+          }
       - name: Upload WebView2Demo.exe artifact
         uses: actions/upload-artifact@v4
         with:
