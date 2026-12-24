@@ -230,6 +230,9 @@ void SetHeavenFuruiMaxBoxes(int maxBoxes) {
 static void HeavenFuruiThreadProc(int session);
 
 BOOL StartOneKeyHeavenFuruiPacket(int maxBoxes) {
+    if (g_userId.load() == 0 || GetLastGameSocket() == 0) {
+        return FALSE;
+    }
     if (g_heavenFuruiRunning.load()) {
         // 运行期界面上的开始按钮是禁用的，能走到这里说明是脚本重放：
         // 先作废旧会话，用户重新点开始即可，不能只 return TRUE 冒充"已启动"。

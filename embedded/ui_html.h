@@ -4526,7 +4526,7 @@ R"HTML(});
         window.oneKeyXuantta = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'one_key_xuantta'
+                    type: 'one_key_xuantta'
                 }));
             }
         };
@@ -4535,7 +4535,7 @@ R"HTML(});
         window.buyDice18 = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'buy_dice_18'
+                    type: 'buy_dice_18'
                 }));
             }
         };
@@ -4544,19 +4544,19 @@ R"HTML(});
         window.queryShuangTai = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'query_shuangtai'
+                    type: 'query_shuangtai'
                 }));
             }
         };
 
         // 双台谷刷级 - 一键启动
         window.startShuangTai = function() {
-            var blockBattleCb = do)HTML" \
-R"HTML(cument.getElementById('shuangtai-block-battle');
+            var blockBattleCb = document)HTML" \
+R"HTML(.getElementById('shuangtai-block-battle');
             var blockBattle = blockBattleCb ? blockBattleCb.checked : false;
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'start_shuangtai',
+                    type: 'start_shuangtai',
                     blockBattle: blockBattle
                 }));
                 // 更新按钮状态
@@ -4571,11 +4571,11 @@ R"HTML(cument.getElementById('shuangtai-block-battle');
         window.stopShuangTai = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_shuangtai'
+                    type: 'stop_shuangtai'
                 }));
                 // 更新按钮状态
-                var startBtn = document.ge)HTML" \
-R"HTML(tElementById('start-shuangtai');
+                var startBtn = document.getElementBy)HTML" \
+R"HTML(Id('start-shuangtai');
                 var stopBtn = document.getElementById('stop-shuangtai');
                 if (startBtn) startBtn.disabled = false;
                 if (stopBtn) stopBtn.disabled = true;
@@ -4594,9 +4594,9 @@ R"HTML(tElementById('start-shuangtai');
                 petSelect.disabled = false;
             }
             if (skillSelect) {
-                skillSelect.innerHTML = '<option value="">' + escapeHtml(skillName == null ? '' : skillName) + '</option)HTML" \
-R"HTML(>';
-                skillSelect.disabled = false;
+                skillSelect.innerHTML = '<option value="">' + escapeHtml(skillName == null ? '' : skillName) + '</option>';
+      )HTML" \
+R"HTML(          skillSelect.disabled = false;
             }
             if (startBtn) {
                 startBtn.disabled = !canStart;
@@ -4629,9 +4629,9 @@ R"HTML(>';
 
         function countMapValues(map) {
             var count = 0;
-            for (var key )HTML" \
-R"HTML(in map) {
-                if (Object.prototype.hasOwnProperty.call(map, key) && map[key]) {
+            for (var key in map) {
+)HTML" \
+R"HTML(                if (Object.prototype.hasOwnProperty.call(map, key) && map[key]) {
                     count++;
                 }
             }
@@ -4656,9 +4656,9 @@ R"HTML(in map) {
                 var name = task.taskName || 'Chưa phân loại';
                 if (!byName[name]) {
                     byName[name] = { name: name, taskId: task.taskId, items: [] };
-                    groups.push(byName[name)HTML" \
-R"HTML(]);
-                }
+                    groups.push(byName[name]);
+      )HTML" \
+R"HTML(          }
                 byName[name].items.push(task);
             }
             return groups;
@@ -4687,9 +4687,9 @@ R"HTML(]);
                 if (countGroupDone(groups[j]) < groups[j].items.length) {
                     return groups[j];
                 }
-         )HTML" \
-R"HTML(   }
-            return groups.length ? groups[0] : null;
+            }
+     )HTML" \
+R"HTML(       return groups.length ? groups[0] : null;
         }
 
         function renderHuangchengWeijiGroups(groups, active) {
@@ -4712,8 +4712,8 @@ R"HTML(   }
         function renderHuangchengWeijiTasks() {
             var groups = collectHuangchengWeijiGroups();
             window.huangchengWeijiGroups = groups;
-  )HTML" \
-R"HTML(          var state = window.huangchengWeijiState;
+            )HTML" \
+R"HTML(var state = window.huangchengWeijiState;
             var hideCompleted = state.hideCompleted !== false;
             var active = pickActiveHuangchengGroup(groups);
             if (active) {
@@ -4735,8 +4735,8 @@ R"HTML(          var state = window.huangchengWeijiState;
                 var key = String(window.huangchengWeijiTaskDefs[i].subtaskId);
                 if (state.completedMap[key]) completedCount++;
                 if (state.acceptedMap[key]) acceptedCount++;
-                if (state.selectedMap[)HTML" \
-R"HTML(key]) selectedCount++;
+                if (state.selectedMap[key]) sele)HTML" \
+R"HTML(ctedCount++;
             }
 
             var html = '';
@@ -4754,8 +4754,8 @@ R"HTML(key]) selectedCount++;
                     var tip = task.subtaskId + ' · ' + (task.sceneName || '') + ' · ' + statusText;
                     html += '<label class="hw-task' + (isCompleted ? ' hw-done' : '') +
                             (isAccepted ? ' hw-accepted' : '') + '" title="' + escapeHtml(tip) + '">' +
-                            '<)HTML" \
-R"HTML(input type="checkbox" ' + (isSelected ? 'checked' : '') +
+                            '<input type)HTML" \
+R"HTML(="checkbox" ' + (isSelected ? 'checked' : '') +
                             (isCompleted ? ' disabled' : '') +
                             ' onchange="window.setHuangchengWeijiSelection(' + task.subtaskId + ', this.checked)">' +
                             '<span>' + escapeHtml(task.name || taskKey) + '</span>' +
@@ -4775,8 +4775,8 @@ R"HTML(input type="checkbox" ' + (isSelected ? 'checked' : '') +
             updateHuangchengWeijiButtons();
         }
 
-        function updat)HTML" \
-R"HTML(eHuangchengWeijiButtons() {
+        function updateHuangchen)HTML" \
+R"HTML(gWeijiButtons() {
             var state = window.huangchengWeijiState;
             var startBtn = document.getElementById('start-huangcheng-weiji');
             if (startBtn) {
@@ -4799,8 +4799,8 @@ R"HTML(eHuangchengWeijiButtons() {
         };
 
         window.setHuangchengWeijiSelection = function(subtaskId, checked) {
-         )HTML" \
-R"HTML(   var state = window.huangchengWeijiState;
+            var sta)HTML" \
+R"HTML(te = window.huangchengWeijiState;
             if (!state) {
                 return;
             }
@@ -4828,9 +4828,9 @@ R"HTML(   var state = window.huangchengWeijiState;
             }
             for (var j = 0; j < active.items.length; j++) {
                 var key = String(active.items[j].subtaskId);
-                if (!state.completedMap[ke)HTML" \
-R"HTML(y]) {
-                    state.selectedMap[key] = true;
+                if (!state.completedMap[key]) {
+    )HTML" \
+R"HTML(                state.selectedMap[key] = true;
                 }
             }
             renderHuangchengWeijiTasks();
@@ -4860,9 +4860,9 @@ R"HTML(y]) {
             if (!state || !payload) {
                 return;
             }
-            var accepted = payload.acceptedSubtaskI)HTML" \
-R"HTML(ds || [];
-            var finished = payload.finishedSubtaskIds || [];
+            var accepted = payload.acceptedSubtaskIds || [];
+)HTML" \
+R"HTML(            var finished = payload.finishedSubtaskIds || [];
             for (var i = 0; i < accepted.length; i++) {
                 state.acceptedMap[String(accepted[i])] = true;
             }
@@ -4885,9 +4885,9 @@ R"HTML(ds || [];
                 statusEl.style.color = isRunning ? 'var(--color-primary)' : 'var(--color-text-secondary)';
             }
             updateHuangchengWeijiButtons();
- )HTML" \
-R"HTML(       };
-
+        };
+)HTML" \
+R"HTML(
         window.refreshHuangchengWeijiTaskProgress = function() {
             if (!(window.chrome && window.chrome.webview)) {
                 return;
@@ -4911,8 +4911,8 @@ R"HTML(       };
         };
 
         window.startHuangchengWeijiTask = function() {
-            var state = window.huang)HTML" \
-R"HTML(chengWeijiState;
+            var state = window.huangchengWeiji)HTML" \
+R"HTML(State;
             if (!state) {
                 return;
             }
@@ -4937,8 +4937,8 @@ R"HTML(chengWeijiState;
                 window.chrome.webview.postMessage({
                     type: 'start_huangcheng_weiji_task',
                     task_id: 2001000,
-                )HTML" \
-R"HTML(    subtask_ids: selectedIds
+                    subtas)HTML" \
+R"HTML(k_ids: selectedIds
                 });
             }
         };
@@ -4962,8 +4962,8 @@ R"HTML(    subtask_ids: selectedIds
             window.isTaskZoneRunning = isRunning;
 
             var startBtn = document.getElementById('start-task-zone');
-            var stopBtn = document.getEle)HTML" \
-R"HTML(mentById('stop-task-zone');
+            var stopBtn = document.getElementById(')HTML" \
+R"HTML(stop-task-zone');
             if (startBtn) {
                 startBtn.disabled = isRunning;
                 startBtn.textContent = isRunning ? 'Đang chạy...' : 'Bắt đầu';
@@ -4991,8 +4991,8 @@ R"HTML(mentById('stop-task-zone');
             if (!window.isTaskZoneRunning) return;
 
             window.updateHelperText('Đang dừng Khu Nhiệm Vụ...');
-            if )HTML" \
-R"HTML((window.chrome && window.chrome.webview) {
+            if (window.ch)HTML" \
+R"HTML(rome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'stop_task_zone'
                 });
@@ -5015,8 +5015,8 @@ R"HTML((window.chrome && window.chrome.webview) {
             window.actLatestCounts = window.actLatestCounts || {};
             window.actLatestIds.forEach(function(id) {
                 var raw = counts[id];
-                if (ra)HTML" \
-R"HTML(w === undefined) raw = counts[String(id)];
+                if (raw === unde)HTML" \
+R"HTML(fined) raw = counts[String(id)];
                 if (raw === undefined) return;
                 window.actLatestCounts[id] = raw;
                 window.applyActivityCount(id, raw);
@@ -5036,8 +5036,8 @@ R"HTML(w === undefined) raw = counts[String(id)];
                 // 未知：显示占位；仅可自动执行的活动保持可勾选
                 countEl.textContent = '--';
                 countEl.className = 'act-item-count act-count-unknown';
-                )HTML" \
-R"HTML(rowEl.classList.toggle('act-disabled', readOnly);
+                rowEl.clas)HTML" \
+R"HTML(sList.toggle('act-disabled', readOnly);
                 if (pickEl) pickEl.disabled = readOnly;
                 return;
             }
@@ -5060,15 +5060,15 @@ R"HTML(rowEl.classList.toggle('act-disabled', readOnly);
                 var pickEl = document.getElementById('act-check-' + id);
                 if (pickEl && !pickEl.disabled && window.actLatestReadOnlyIds.indexOf(id) === -1) pickEl.checked = checked;
             });
-    )HTML" \
-R"HTML(    };
+        };
 
-        // 请求刷新各活动剩余次数（C++ 侧逐个查询活动信息后回填）
+  )HTML" \
+R"HTML(      // 请求刷新各活动剩余次数（C++ 侧逐个查询活动信息后回填）
         window.refreshActivityCounts = function() {
             window.updateHelperText('Đang tải số lượt còn lại của hoạt động...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'refresh_activity_counts'
+                    type: 'refresh_activity_counts'
                 }));
             }
         };
@@ -5084,16 +5084,16 @@ R"HTML(    };
             });
 
             if (picked.length === 0) {
-                window.updateHelperText('Vui lòng chọn ít nhất một h)HTML" \
-R"HTML(oạt động');
-                return;
+                window.updateHelperText('Vui lòng chọn ít nhất một hoạt động');
+)HTML" \
+R"HTML(                return;
             }
 
             if (!(window.chrome && window.chrome.webview)) return;
 
             window.updateHelperText('Bắt đầu chạy ' + picked.length + ' hoạt động (lần lượt đến khi hết lượt)...');
             window.chrome.webview.postMessage(JSON.stringify({
-                action: 'one_key_latest_batch',
+                type: 'one_key_latest_batch',
                 activity_ids: picked
             }));
         };
@@ -5103,7 +5103,7 @@ R"HTML(oạt động');
             window.updateHelperText('Đang dừng hoạt động mới nhất...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_latest_activities'
+                    type: 'stop_latest_activities'
                 }));
             }
         };
@@ -5114,8 +5114,8 @@ R"HTML(oạt động');
         window.startHeavenFurui = function() {
             if (window.heavenFuruiRunning) return;
 
-            var maxBoxes = parseInt(document.getElem)HTML" \
-R"HTML(entById('heaven-furui-max').value) || 30;
+            var maxBoxes = parseInt(document.getElementById('heaven-)HTML" \
+R"HTML(furui-max').value) || 30;
             if (maxBoxes < 1) maxBoxes = 1;
             if (maxBoxes > 30) maxBoxes = 30;
             document.getElementById('heaven-furui-max').value = maxBoxes;
@@ -5130,7 +5130,7 @@ R"HTML(entById('heaven-furui-max').value) || 30;
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'start_heaven_furui',
+                    type: 'start_heaven_furui',
                     maxBoxes: maxBoxes
                 }));
             }
@@ -5140,16 +5140,16 @@ R"HTML(entById('heaven-furui-max').value) || 30;
         window.stopHeavenFurui = function() {
             if (!window.heavenFuruiRunning) return;
 
-            window.heavenFuruiRu)HTML" \
-R"HTML(nning = false;
+            window.heavenFuruiRunning = false;
 
-            // 更新按钮状态
+  )HTML" \
+R"HTML(          // 更新按钮状态
             document.getElementById('start-heaven-furui').disabled = false;
             document.getElementById('stop-heaven-furui').disabled = true;
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_heaven_furui'
+                    type: 'stop_heaven_furui'
                 }));
             }
         };
@@ -5168,11 +5168,11 @@ R"HTML(nning = false;
         };
 
         // 坐骑大赛 - 一键完成
-      )HTML" \
-R"HTML(  window.oneKeyHorseCompetition = function() {
+        window.oneKeyHorse)HTML" \
+R"HTML(Competition = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'one_key_horse_competition'
+                    type: 'one_key_horse_competition'
                 }));
             }
         };
@@ -5180,7 +5180,7 @@ R"HTML(  window.oneKeyHorseCompetition = function() {
         window.stopHorseCompetition = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_horse_competition'
+                    type: 'stop_horse_competition'
                 }));
             }
         };
@@ -5196,9 +5196,9 @@ R"HTML(  window.oneKeyHorseCompetition = function() {
         // 原生生命周期显式传入 phase；文案仅展示，不参与状态判断。
         window.updateHorseCompetitionStatus = function(text, phase) {
             var statusEl = document.getElementById('horse-competition-status');
-         )HTML" \
-R"HTML(   if (statusEl) {
-                statusEl.textContent = text;
+            if (statusEl) {
+     )HTML" \
+R"HTML(           statusEl.textContent = text;
                 var active = (phase === 'running' || phase === 'waiting' || phase === 'stopping');
                 statusEl.dataset.phase = phase;
                 statusEl.style.color = active
@@ -5225,9 +5225,9 @@ R"HTML(   if (statusEl) {
             // 重置计数，每次点击都从0开始
             window.danceGameData.completedCount = 0;
             var el = document.getElementById('dance-count');
-        )HTML" \
-R"HTML(    if (el) {
-                el.textContent = '0';
+            if (el) {
+          )HTML" \
+R"HTML(      el.textContent = '0';
             }
 
             window.updateDailyTaskStatus('Đang chạy Cuộc Thi Khiêu Vũ...', true);
@@ -5256,8 +5256,8 @@ R"HTML(    if (el) {
             for (var i = 0; i < 16; i++) {
                 var checkbox = document.getElementById('collect-' + i);
                 if (checkbox) {
-                    )HTML" \
-R"HTML(checkbox.checked = checked;
+                    checkbox.checked = check)HTML" \
+R"HTML(ed;
                 }
             }
         };
@@ -5290,8 +5290,8 @@ R"HTML(checkbox.checked = checked;
 
         // 跳舞完成回调 - 计数由服务器响应更新，这里只更新状态提示
         window.onDanceComplete = function() {
-          )HTML" \
-R"HTML(  // 计数已由 updateDanceCount 更新（从服务器响应获取）
+            // 计数已由 updateDanceCou)HTML" \
+R"HTML(nt 更新（从服务器响应获取）
             var count = window.danceGameData.completedCount;
 
             if (count >= window.danceGameData.maxCount) {
@@ -5312,9 +5312,9 @@ R"HTML(  // 计数已由 updateDanceCount 更新（从服务器响应获取）
         // 自动滚到底部：合并到下一帧，避免每条日志都触发一次强制同步布局
         // （日志列表是滚动容器，逐条读 scrollHeight 会累积成 O(n^2)）
         window.scheduleHelperLogScroll = function() {
-            if (window.__helperLogScrollPending)HTML" \
-R"HTML() return;
-            window.__helperLogScrollPending = true;
+            if (window.__helperLogScrollPending) return;
+            wi)HTML" \
+R"HTML(ndow.__helperLogScrollPending = true;
             var run = function() {
                 window.__helperLogScrollPending = false;
                 var logList = document.getElementById('helper-log-list');
@@ -5339,9 +5339,9 @@ R"HTML() return;
 
         // 渲染空状态占位（表头是滚动容器的固定首个子元素，这里只增删行与占位）
         window.renderHelperLogEmpty = function() {
-            var logList = document.getElementById('helper)HTML" \
-R"HTML(-log-list');
-            if (!logList) return;
+            var logList = document.getElementById('helper-log-list');
+           )HTML" \
+R"HTML( if (!logList) return;
             // 移除所有数据行与已有占位，保留表头
             var olds = logList.querySelectorAll('.log-row, .log-empty');
             for (var i = 0; i < olds.length; i++) {
@@ -5362,9 +5362,9 @@ R"HTML(-log-list');
 
         // 添加辅助日志
         window.addHelperLog = function(text) {
-            var logList = document.getElementById('helper-log-)HTML" \
-R"HTML(list');
-            if (!logList) return;
+            var logList = document.getElementById('helper-log-list');
+            if ()HTML" \
+R"HTML(!logList) return;
 
             // 如果是第一条日志，移除"暂无日志记录"提示（不动表头）
             if (window.helperLogData.length === 0) {
@@ -5390,8 +5390,8 @@ R"HTML(list');
 
             // 长时间挂机时日志只增不减，DOM 行和数组都会无限增长。
             // 超过上限后按块丢弃最早的行（数据与 DOM 一起丢），保持两边的对应关系。
-            if (window.helperLogData.length > )HTML" \
-R"HTML(window.helperLogLimit) {
+            if (window.helperLogData.length > window.helperLogLimit) {)HTML" \
+R"HTML(
                 window.helperLogData.splice(0, window.helperLogTrimStep);
                 for (var trim = 0; trim < window.helperLogTrimStep; trim++) {
                     var oldest = logList.querySelector('.log-row');
@@ -5414,8 +5414,8 @@ R"HTML(window.helperLogLimit) {
 
             var cellText = document.createElement('div');
             cellText.className = 'log-cell log-cell-text';
-            cellText.text)HTML" \
-R"HTML(Content = logItem.content;
+            cellText.textContent = logItem.conten)HTML" \
+R"HTML(t;
             cellText.title = logItem.content;
 
             logDiv.appendChild(cellIndex);
@@ -5448,9 +5448,9 @@ R"HTML(Content = logItem.content;
             }
 
             // 同时添加到辅助日志
-            window.addHel)HTML" \
-R"HTML(perLog(text);
-            if (text === 'Nhảy tầng hoàn tất' && dungeonJumpState === 'requested') {
+            window.addHelperLog(text);
+          )HTML" \
+R"HTML(  if (text === 'Nhảy tầng hoàn tất' && dungeonJumpState === 'requested') {
                 // 完成日志先于原生恢复现场；仍应等停止回执再允许下一次启动。
                 updateDungeonStatus('Nhảy tầng hoàn tất. Vui lòng bấm Dừng và đợi khôi phục trước khi nhảy tiếp.', 'success');
             } else if (text === 'Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại' && spiritVerification) {
@@ -5466,9 +5466,9 @@ R"HTML(perLog(text);
 
         // 日常活动完成回调
         window.onDailyTaskComplete = function(completedCount, totalCount) {
-            window.updateDailyTaskStatus('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày)HTML" \
-R"HTML(', false);
-            window.updateHelperText('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày');
+            window.updateDailyTaskStatus('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày', false);
+            w)HTML" \
+R"HTML(indow.updateHelperText('Đã hoàn thành ' + completedCount + '/' + totalCount + ' hoạt động hàng ngày');
         };
         // 绑定所有按钮事件
         document.addEventListener('DOMContentLoaded', function() {
@@ -5489,10 +5489,10 @@ R"HTML(', false);
             var btnMinimize = document.getElementById('btn-minimize');
             if (btnMinimize) {
                 btnMinimize.addEventListener('click', function() {
-                    window.chrome.webview.postMessage({ type: 'window-minimize' }))HTML" \
-R"HTML(;
+                    window.chrome.webview.postMessage({ type: 'window-minimize' });
                 });
-            }
+  )HTML" \
+R"HTML(          }
 
             var btnClose = document.getElementById('btn-close');
             if (btnClose) {
@@ -5514,9 +5514,9 @@ R"HTML(;
             if (danceBtn) {
                 danceBtn.addEventListener('click', window.completeDanceTasks);
             }
-            var activityBtn = document.getElementById('complete-acti)HTML" \
-R"HTML(vity-tasks');
-            if (activityBtn) {
+            var activityBtn = document.getElementById('complete-activity-tasks');
+          )HTML" \
+R"HTML(  if (activityBtn) {
                 activityBtn.addEventListener('click', window.completeActivityTasks);
             }
             var startTaskZoneBtn = document.getElementById('start-task-zone');
@@ -5534,9 +5534,9 @@ R"HTML(vity-tasks');
                 });
             }
             var refreshHuangchengBtn = document.getElementById('refresh-huangcheng-weiji');
-            if (r)HTML" \
-R"HTML(efreshHuangchengBtn) {
-                refreshHuangchengBtn.addEventListener('click', window.refreshHuangchengWeijiTaskProgress);
+            if (refreshHuangchengBtn) {
+ )HTML" \
+R"HTML(               refreshHuangchengBtn.addEventListener('click', window.refreshHuangchengWeijiTaskProgress);
             }
             var selectAllHuangchengBtn = document.getElementById('select-all-huangcheng-weiji');
             if (selectAllHuangchengBtn) {
@@ -5552,8 +5552,8 @@ R"HTML(efreshHuangchengBtn) {
             }
             var stopHuangchengBtn = document.getElementById('stop-huangcheng-weiji');
             if (stopHuangchengBtn) {
-      )HTML" \
-R"HTML(          stopHuangchengBtn.addEventListener('click', window.stopHuangchengWeijiTask);
+                stopHuangcheng)HTML" \
+R"HTML(Btn.addEventListener('click', window.stopHuangchengWeijiTask);
             }
             var xuanttaBtn = document.getElementById('one-key-xuantta');
             if (xuanttaBtn) {
@@ -5572,8 +5572,8 @@ R"HTML(          stopHuangchengBtn.addEventListener('click', window.stopHuangche
                 queryShuangTaiBtn.addEventListener('click', window.queryShuangTai);
             }
             var stopShuangTaiBtn = document.getElementById('stop-shuangtai');
-       )HTML" \
-R"HTML(     if (stopShuangTaiBtn) {
+            if (stopShuangTaiBt)HTML" \
+R"HTML(n) {
                 stopShuangTaiBtn.addEventListener('click', window.stopShuangTai);
             }
             var startHeavenFuruiBtn = document.getElementById('start-heaven-furui');
@@ -5590,8 +5590,8 @@ R"HTML(     if (stopShuangTaiBtn) {
             }
             var stopHorseCompetitionBtn = document.getElementById('stop-horse-competition');
             if (stopHorseCompetitionBtn) {
-                stopHorseCompetitionBtn.addEventListe)HTML" \
-R"HTML(ner('click', window.stopHorseCompetition);
+                stopHorseCompetitionBtn.addEventListener('click', window.stop)HTML" \
+R"HTML(HorseCompetition);
             }
             if (typeof window.renderHuangchengWeijiTasks === 'function') {
                 window.renderHuangchengWeijiTasks();
@@ -5616,8 +5616,8 @@ R"HTML(ner('click', window.stopHorseCompetition);
                 });
             }
 
-            windo)HTML" \
-R"HTML(w.renderLingyuList(sortedItems);
+            window.renderLingyuList(sorte)HTML" \
+R"HTML(dItems);
         };
         // 封包窗口显示/隐藏功能
         var packetWindow = document.getElementById('packet-window');
@@ -5642,8 +5642,8 @@ R"HTML(w.renderLingyuList(sortedItems);
 
         // 显示/隐藏封包窗口
         if (togglePacketBtn) {
-            togglePacketBtn.addEventLi)HTML" \
-R"HTML(stener('click', function() {
+            togglePacketBtn.addEventListener('click', function)HTML" \
+R"HTML(() {
                 if (packetWindow.style.display === 'none' || packetWindow.style.display === '') {
                     // 显示窗口
                     packetWindow.style.display = 'block';
@@ -5661,9 +5661,9 @@ R"HTML(stener('click', function() {
                                 left: rect.left,
                                 top: rect.top,
                                 width: rect.width,
-                               )HTML" \
-R"HTML( height: rect.height
-                            });
+                                height: rect.height
+   )HTML" \
+R"HTML(                         });
                         }
                     }, 10);
                     // 更改按钮文本
@@ -5691,9 +5691,9 @@ R"HTML( height: rect.height
                 // 缓动特效：这里可以添加一些UI上的视觉反馈，比如改变阴影或颜色深度
                 speedValue.style.transform = 'scale(1.1)';
                 setTimeout(() => {
-                    speedValue.style.transform = 'scale(1)';)HTML" \
-R"HTML(
-                }, 100);
+                    speedValue.style.transform = 'scale(1)';
+                }, 100))HTML" \
+R"HTML(;
 
                 if (window.chrome && window.chrome.webview) {
                     window.chrome.webview.postMessage({
@@ -5725,8 +5725,8 @@ R"HTML(
         };
 
         // 屏蔽战斗功能实现
-        window.toggle)HTML" \
-R"HTML(BlockBattle = function(enabled) {
+        window.toggleBlockBattle = function(e)HTML" \
+R"HTML(nabled) {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'set_block_battle',
@@ -5751,8 +5751,8 @@ R"HTML(BlockBattle = function(enabled) {
         var sendPacketBtn = document.getElementById('send-packet-btn');
         var startInterceptBtn = document.getElementById('start-intercept');
         var stopInterceptBtn = document.getElementById('stop-intercept');
-        var interceptSendCb = doc)HTML" \
-R"HTML(ument.getElementById('intercept-send');
+        var interceptSendCb = document.getElementById('in)HTML" \
+R"HTML(tercept-send');
         var interceptReceiveCb = document.getElementById('intercept-receive');
         var clearAllBtn = document.getElementById('clear-all-packets');
         var deleteSelectedBtn = document.getElementById('delete-selected-packets');
@@ -5771,9 +5771,9 @@ R"HTML(ument.getElementById('intercept-send');
                 if (previous && previous !== clickedItem) {
                     previous.classList.remove('selected');
                 }
-                clickedItem.cla)HTML" \
-R"HTML(ssList.add('selected');
-
+                clickedItem.classList.add('selected');
+)HTML" \
+R"HTML(
                 // hex 直接从行内文本读，不再每行额外存一份 data-hex 属性
                 // （2 万行时那是双份内存）。
                 var hexCell = clickedItem.querySelector('.packet-hex');
@@ -5796,8 +5796,8 @@ R"HTML(ssList.add('selected');
                     return;
                 }
                 // 发送postMessage通知C++端发送封包
-           )HTML" \
-R"HTML(     if (window.chrome && window.chrome.webview) {
+                if (window.chrome &)HTML" \
+R"HTML(& window.chrome.webview) {
                     console.log('[Debug] Gửi postMessage sang phía C++');
                     window.chrome.webview.postMessage({
                         type: 'send_packet',
@@ -5819,8 +5819,8 @@ R"HTML(     if (window.chrome && window.chrome.webview) {
                 if (packetDeletePending) return;
                 const selected = document.querySelector('#packet-list-items .packet-item.selected');
                 const index = selected ? Number(selected.dataset.index) : -1;
-       )HTML" \
-R"HTML(         if (!Number.isSafeInteger(index) || index < 0) {
+                if (!Number.isS)HTML" \
+R"HTML(afeInteger(index) || index < 0) {
                     window.updateHelperText('Vui lòng chọn gói tin cần xóa trước');
                     return;
                 }
@@ -5842,8 +5842,8 @@ R"HTML(         if (!Number.isSafeInteger(index) || index < 0) {
         if (startInterceptBtn) {
             startInterceptBtn.addEventListener('click', function() {
                 // 发送postMessage通知C++端开始拦截
-                if (w)HTML" \
-R"HTML(indow.chrome && window.chrome.webview) {
+                if (window.chrome && window.c)HTML" \
+R"HTML(hrome.webview) {
                     window.chrome.webview.postMessage('start_intercept');
                 }
 
@@ -5865,8 +5865,8 @@ R"HTML(indow.chrome && window.chrome.webview) {
             stopInterceptBtn.addEventListener('click', function() {
                 // 发送postMessage通知C++端停止拦截
                 if (window.chrome && window.chrome.webview) {
-                    window.chrome.webview.po)HTML" \
-R"HTML(stMessage('stop_intercept');
+                    window.chrome.webview.postMessage('stop_intercep)HTML" \
+R"HTML(t');
                 }
 
                 // 更新按钮状态
@@ -5894,8 +5894,8 @@ R"HTML(stMessage('stop_intercept');
         }
 
         // 更新拦截类型函数
-)HTML" \
-R"HTML(        function updateInterceptType() {
+        function updateI)HTML" \
+R"HTML(nterceptType() {
             if (interceptSendCb && interceptReceiveCb) {
                 // 发送postMessage通知C++端更新拦截类型
                 if (window.chrome && window.chrome.webview) {
@@ -5918,8 +5918,8 @@ R"HTML(        function updateInterceptType() {
                     window.updateHelperText('Không thể gửi yêu cầu xóa toàn bộ gói tin');
                     return;
                 }
-                document.)HTML" \
-R"HTML(getElementById('packet-list-items').replaceChildren();
+                document.getElementById('packet-l)HTML" \
+R"HTML(ist-items').replaceChildren();
                 window.updatePacketCount(0);
             });
         }
@@ -5942,8 +5942,8 @@ R"HTML(getElementById('packet-list-items').replaceChildren();
         var hijackSendCb = document.getElementById('hijack-send');
         var hijackRecvCb = document.getElementById('hijack-recv');
         var hijackPatternInput = document.getElementById('hijack-pattern');
-        var hijackReplaceIn)HTML" \
-R"HTML(put = document.getElementById('hijack-replace');
+        var hijackReplaceInput = document.getElemen)HTML" \
+R"HTML(tById('hijack-replace');
         var hijackTypeSelect = document.getElementById('hijack-type');
 
         // 自动劫持功能 - 当复选框状态改变时自动发送劫持设置
@@ -5965,8 +5965,8 @@ R"HTML(put = document.getElementById('hijack-replace');
 
             // 如果是替换模式但没有替换文本，同样清空规则（留着旧规则会误伤）
             if (hijackType === 'replace' && !replace) {
-  )HTML" \
-R"HTML(              if (window.chrome && window.chrome.webview) {
+                if (window)HTML" \
+R"HTML(.chrome && window.chrome.webview) {
                     window.chrome.webview.postMessage('clear_hijack_rules');
                 }
                 return;
@@ -5996,9 +5996,9 @@ R"HTML(              if (window.chrome && window.chrome.webview) {
         }
 
         // 为复选框添加 change 事件监听器
-        if )HTML" \
-R"HTML((hijackSendCb) {
-            hijackSendCb.addEventListener('change', sendHijackSettings);
+        if (hijackSendCb) {
+       )HTML" \
+R"HTML(     hijackSendCb.addEventListener('change', sendHijackSettings);
         }
 
         if (hijackRecvCb) {
@@ -6026,8 +6026,8 @@ R"HTML((hijackSendCb) {
 
         // 保存封包
         if (savePacketsBtn) {
-            savePacketsB)HTML" \
-R"HTML(tn.addEventListener('click', function() {
+            savePacketsBtn.addEventListener('cli)HTML" \
+R"HTML(ck', function() {
                 if (window.chrome && window.chrome.webview) {
                     // 直接通知C++端打开保存对话框
                     window.chrome.webview.postMessage({
@@ -6054,9 +6054,9 @@ R"HTML(tn.addEventListener('click', function() {
             sendAllPacketsBtn.addEventListener('click', function() {
                 // 获取发送设置
                 var sendCountInput = document.getElementById('send-count');
-                var sendDelayInput = document.getElementById('send-delay)HTML" \
-R"HTML(');
-                var sendCount = sendCountInput ? parseInt(sendCountInput.value) || 1 : 1;
+                var sendDelayInput = document.getElementById('send-delay');
+                var )HTML" \
+R"HTML(sendCount = sendCountInput ? parseInt(sendCountInput.value) || 1 : 1;
                 var sendDelay = sendDelayInput ? parseInt(sendDelayInput.value) || 300 : 300;
 
                 // 发送配置到C++端
@@ -6083,9 +6083,9 @@ R"HTML(');
             });
         }
 
-        // 监听来自C++的消息，用)HTML" \
-R"HTML(于添加封包
-        if (window.chrome && window.chrome.webview) {
+        // 监听来自C++的消息，用于添加封包
+        if (window)HTML" \
+R"HTML(.chrome && window.chrome.webview) {
             window.chrome.webview.addEventListener('message', function(event) {
                 if (event.data && typeof event.data === 'object' && event.data.type === 'add_packet') {
                     addPacketToUI(event.data.direction, event.data.hex, event.data.time, event.data.label || '');
@@ -6107,9 +6107,9 @@ R"HTML(于添加封包
         /**
          * 简化 Buff 名称显示
          * @param {string} name - 原始名称
-         * @param {number} roun)HTML" \
-R"HTML(d - 回合数
-         * @returns {string} 简化后的名称
+         * @param {number} round - 回合数
+         * @retu)HTML" \
+R"HTML(rns {string} 简化后的名称
          */
         // 状态名压缩：'速度提升3级' -> '速↑3'，'防御力下降' -> '防↓'，'攻击力提升' -> '攻↑'
         const BUF_STAT_LABELS = {
@@ -6130,8 +6130,8 @@ R"HTML(d - 回合数
             const compact = trimmed.replace(/\s+/g, '');
             let text = trimmed;
 
-            const mZh = compact.match(/^(攻击力|防御力|命中率|攻击)HTML" \
-R"HTML(|防御|速度|命中|暴击|法术|抗性|体力)(提升|下降|降低)(\d+)?级?/);
+            const mZh = compact.match(/^(攻击力|防御力|命中率|攻击|防御|速度|命中|暴击|法术|抗性|体力)(提)HTML" \
+R"HTML(升|下降|降低)(\d+)?级?/);
             const mVi = !mZh && trimmed.match(/^(tấn công|phòng thủ|tốc độ|chính xác|bạo kích|pháp thuật|kháng tính|thể lực)\s*(tăng|giảm)\s*(\d+)?\s*(?:cấp|bậc)?$/i);
             const mViPrefix = !mZh && !mVi && trimmed.match(/^(tăng|giảm)\s*(tấn công|phòng thủ|tốc độ|chính xác|bạo kích|pháp thuật|kháng tính|thể lực)\s*(\d+)?\s*(?:cấp|bậc)?$/i);
 
@@ -6145,8 +6145,8 @@ R"HTML(|防御|速度|命中|暴击|法术|抗性|体力)(提升|下降|降低)(
                 const label = BUF_STAT_LABELS[mVi[1].toLowerCase()] || mVi[1];
                 const arrow = mVi[2].toLowerCase() === 'tăng' ? '↑' : '↓';
                 const lv = mVi[3] ? Number(mVi[3]) : 0;
-                text = la)HTML" \
-R"HTML(bel + arrow + (lv >= 1 && lv <= 6 ? String(lv) : '');
+                text = label + arrow + (lv >= 1 &)HTML" \
+R"HTML(& lv <= 6 ? String(lv) : '');
             } else if (mViPrefix) {
                 const label = BUF_STAT_LABELS[mViPrefix[2].toLowerCase()] || mViPrefix[2];
                 const arrow = mViPrefix[1].toLowerCase() === 'tăng' ? '↑' : '↓';
@@ -6169,9 +6169,9 @@ R"HTML(bel + arrow + (lv >= 1 && lv <= 6 ? String(lv) : '');
         // 由 scripts/embed_html.py 在构建时注入 ui.html，保持单文件发布。
 
         /**
-        * 渲染 B)HTML" \
-R"HTML(uff 标签列表
-        * @param {Array} bufArr - Buff 数组
+        * 渲染 Buff 标签列表
+        * @para)HTML" \
+R"HTML(m {Array} bufArr - Buff 数组
         * @param {HTMLElement} container - 容器元素
         */
         function renderBufList(bufArr, container) {
@@ -6203,9 +6203,9 @@ R"HTML(uff 标签列表
         // 添加/更新类型（addOrRemove 为 1 或 2）：放入 Map
         // 注意：回合开始时 addOrRemove 可能保持为 1，这表示已存在的 buf
         if (buf.addOrRemove === 1 || buf.addOrRemove === 2) {
-        if (buf.)HTML" \
-R"HTML(bufId) {
-        bufMap.set(buf.bufId, buf);
+        if (buf.bufId) {
+        bufMap.)HTML" \
+R"HTML(set(buf.bufId, buf);
         }
         return;
         }
@@ -6233,9 +6233,9 @@ R"HTML(bufId) {
         const hasNegVi = bufNameLower.includes('giảm');
         const isBuff = buffIds.includes(buf.bufId) ||
         (bufName && (
-        (bufName.includes('攻击') && !hasNe)HTML" \
-R"HTML(gZh) ||
-        (bufName.includes('防御') && !hasNegZh) ||
+        (bufName.includes('攻击') && !hasNegZh) ||
+        (bufName)HTML" \
+R"HTML(.includes('防御') && !hasNegZh) ||
         (bufName.includes('速度') && !hasNegZh) ||
         bufName.includes('命中') ||
         bufName.includes('暴击') ||
@@ -6257,8 +6257,8 @@ R"HTML(gZh) ||
 
         // 减益关键词（兼容 4399 原始中文 bufInfo.xml 与越南语状态名）
         const debuffKeywords = [
-            '灼烧', '中)HTML" \
-R"HTML(毒', '流血', '麻痹', '冰冻', '睡眠', '混乱', '恐惧', '诅咒', '虚弱', '减速', '降低', '下降',
+            '灼烧', '中毒', '流血', '麻痹', '冰冻', '睡)HTML" \
+R"HTML(眠', '混乱', '恐惧', '诅咒', '虚弱', '减速', '降低', '下降',
             'thiêu đốt', 'trúng độc', 'chảy máu', 'tê liệt', 'đóng băng', 'ngủ', 'hỗn loạn', 'hoảng sợ', 'nguyền rủa', 'suy yếu', 'giảm tốc', 'giảm'
         ];
         const isDebuff = debuffKeywords.some(kw => bufName && (bufName.includes(kw) || bufNameLower.includes(kw)));
@@ -6280,8 +6280,8 @@ R"HTML(毒', '流血', '麻痹', '冰冻', '睡眠', '混乱', '恐惧', '诅咒
 
         tag.style.fontSize = '8.5px';
         tag.style.padding = '1px 4px';
- )HTML" \
-R"HTML(       tag.style.borderRadius = '2px';
+        tag.style.borderR)HTML" \
+R"HTML(adius = '2px';
         tag.style.cursor = 'pointer';
         tag.style.whiteSpace = 'nowrap';
         tag.style.flexShrink = '0';  // 防止标签被压缩
@@ -6305,9 +6305,9 @@ R"HTML(       tag.style.borderRadius = '2px';
         // 原始数值（如 10000006）是内部定点编码，给用户看只会像乱码，这里不再展示。
         if (buf.bufId) tipLines.push('ID: ' + String(buf.bufId));
 
-        if (tipLines.length)HTML" \
-R"HTML( > 0) {
-        const tooltipContent = tipLines.join('\n');
+        if (tipLines.length > 0) {
+        const to)HTML" \
+R"HTML(oltipContent = tipLines.join('\n');
         tag.title = tooltipContent;
         tag.setAttribute('data-tooltip', tooltipContent);
 
@@ -6338,8 +6338,8 @@ R"HTML( > 0) {
         const containerWidth = container.clientWidth;
         console.log('Tính chiều rộng buf - tổng:', totalWidth, 'khung:', containerWidth, 'số thẻ:', tags.length);
 
-    )HTML" \
-R"HTML(    // 只有当总宽度超过容器宽度时才显示滚动条
+        // 只有当总宽度超过容器宽度时才显示滚)HTML" \
+R"HTML(动条
         if (totalWidth > containerWidth) {
         container.style.overflowX = 'auto';
         container.classList.add('overflow-auto');
@@ -6371,9 +6371,9 @@ R"HTML(    // 只有当总宽度超过容器宽度时才显示滚动条
         white-space: pre-line;
         max-width: 200px;
         z-index: 10000;
-        box-shadow: 0 2px 8px rgba(0,0,0)HTML" \
-R"HTML(,0.3);
-        pointer-events: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        pointer-e)HTML" \
+R"HTML(vents: none;
         `;
 
         const content = element.getAttribute('data-tooltip');
@@ -6412,8 +6412,8 @@ R"HTML(,0.3);
 
         /**
         * 解析出战序号
-        * C++ 侧解析失)HTML" \
-R"HTML(败时可能给出 -1（无出战宠物），直接拿它去索引会退化成队首，
+        * C++ 侧解析失败时可能给出 -1（无出战宠物），直接拿它去索引)HTML" \
+R"HTML(会退化成队首，
         * 表现就是"切换宠物后 UI 不跟着换"。这里补一层兜底：
         * 先看序号是否合法，再退回 state===1（在场）的宠物，最后才用第 0 只。
         */
@@ -6438,8 +6438,8 @@ R"HTML(败时可能给出 -1（无出战宠物），直接拿它去索引会退�
         function clearBattleSide(prefix, defaultOptionText) {
         const sid = document.getElementById(prefix + '-spirit-id');
         if (sid) sid.textContent = '0';
-        const hp = document.g)HTML" \
-R"HTML(etElementById(prefix + '-hp');
+        const hp = document.getElementById(prefix + ')HTML" \
+R"HTML(-hp');
         if (hp) hp.textContent = '0/0';
         const name = document.getElementById(prefix + '-name');
         if (name) name.textContent = 'Chưa rõ';
@@ -6462,11 +6462,11 @@ R"HTML(etElementById(prefix + '-hp');
         }
 
         function battleText(value) {
-        return value === null || value === undefined ? '' : Strin)HTML" \
-R"HTML(g(value);
+        return value === null || value === undefined ? '' : String(value);
         }
 
-        function normalizeBattlePets(list) {
+   )HTML" \
+R"HTML(     function normalizeBattlePets(list) {
         if (!Array.isArray(list)) return [];
         return list.filter(p => p && typeof p === 'object').map(p => ({
         spiritId: battleInt(p.spiritId, 0),
@@ -6490,9 +6490,9 @@ R"HTML(g(value);
         name: battleText(b.name),
         round: battleInt(b.round, 0),
         tipString: battleText(b.tipString),
-        addOrRemove: battleInt(b.ad)HTML" \
-R"HTML(dOrRemove, 0)
-        }))
+        addOrRemove: battleInt(b.addOrRemove, 0)
+        }))HTML" \
+R"HTML()
         }));
         }
 
@@ -6520,8 +6520,8 @@ R"HTML(dOrRemove, 0)
         if (!container) return;
         container.textContent = '';
         const active = pets[activeIndex] || pets[0];
-        cons)HTML" \
-R"HTML(t skills = active && Array.isArray(active.skills) ? active.skills : [];
+        const skills = active && Arr)HTML" \
+R"HTML(ay.isArray(active.skills) ? active.skills : [];
         if (skills.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'flat-empty';
@@ -6546,9 +6546,9 @@ R"HTML(t skills = active && Array.isArray(active.skills) ? active.skills : [];
         if (!select) return;
         select.textContent = '';
         if (pets.length === 0) {
-        const option = document.createElement(')HTML" \
-R"HTML(option');
-        option.value = '0';
+        const option = document.createElement('option');
+        option)HTML" \
+R"HTML(.value = '0';
         option.textContent = defaultText;
         select.appendChild(option);
         return;
@@ -6573,8 +6573,8 @@ R"HTML(option');
         const sid = document.getElementById(prefix + '-spirit-id');
         if (sid) sid.textContent = String(active.spiritId);
         const hp = document.getElementById(prefix + '-hp');
-        if (hp) hp)HTML" \
-R"HTML(.textContent = active.hp + '/' + active.maxHp;
+        if (hp) hp.textContent = active.hp)HTML" \
+R"HTML( + '/' + active.maxHp;
         const name = document.getElementById(prefix + '-name');
         if (name) name.textContent = active.name || ('Yêu quái ' + active.spiritId);
         renderBattleSkillList(document.getElementById(prefix + '-skill-list'), pets, idx);
@@ -6596,8 +6596,8 @@ R"HTML(.textContent = active.hp + '/' + active.maxHp;
         window.clearBattleUI();
         };
 
-        window.clea)HTML" \
-R"HTML(rBattleUI = function(sessionId) {
+        window.clearBattleUI = function(ses)HTML" \
+R"HTML(sionId) {
         const sid = battleInt(sessionId, 0);
         // 迟到的旧会话清空包不能把新一场已经画好的面板擦掉。
         // sessionId=0 是本地兜底清空，没有会话信息，按调用方意图直接清。
@@ -6622,8 +6622,8 @@ R"HTML(rBattleUI = function(sessionId) {
         const data = BattleUiModel.normalize(raw);
         // 旧会话的迟到包不能把新一场/已清空的面板重新点亮。
         if (data.sessionId > 0 && data.sessionId < window._battleSessionId) {
-        console.warn('[Battle] Bỏ qua dữ liệu phiên cũ', data.s)HTML" \
-R"HTML(essionId, window._battleSessionId);
+        console.warn('[Battle] Bỏ qua dữ liệu phiên cũ', data.sessionId, window._battle)HTML" \
+R"HTML(SessionId);
         return;
         }
         if (data.sessionId > 0) window._battleSessionId = data.sessionId;
@@ -6651,9 +6651,9 @@ R"HTML(essionId, window._battleSessionId);
         d.myActiveIndex = idx;
         window.updateBattleUI(d);
         });
-        })HTML" \
-R"HTML(
-        var otherSelectEl = document.getElementById('other-pet-select');
+        }
+        var otherSelect)HTML" \
+R"HTML(El = document.getElementById('other-pet-select');
         if (otherSelectEl) {
         otherSelectEl.addEventListener('change', function() {
         var d = window._battleData;
@@ -6677,11 +6677,11 @@ R"HTML(
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
-                .replace(/'/g, ')HTML" \
-R"HTML(&#39;');
+                .replace(/'/g, '&#39;');
         }
 
-        // 性格名称映射
+    )HTML" \
+R"HTML(    // 性格名称映射
         const geniusNames = {
             1: 'Cố chấp', 2: 'Bảo thủ', 3: 'Nhút nhát', 4: 'Vui vẻ', 5: 'Dũng cảm',
             6: 'Bình tĩnh', 7: 'Thận trọng', 8: 'Tinh nghịch', 9: 'Cô độc', 10: 'Nghịch ngợm',
@@ -6705,8 +6705,8 @@ R"HTML(&#39;');
          */
         window.updateMonsterUI = function(data) {
             try {
-                const monsterData = typeof )HTML" \
-R"HTML(data === 'string' ? JSON.parse(data) : data;
+                const monsterData = typeof data === 'string' ? JSON)HTML" \
+R"HTML(.parse(data) : data;
                 if (!monsterData || !Array.isArray(monsterData.monsters) || !monsterData.monsters.every(item => item && typeof item === 'object')) return;
                 const previous = window.currentMonsterData.monsters[window.selectedMonsterIndex];
                 const index = previous && previous.iid > 0 ? monsterData.monsters.findIndex(item => item.iid === previous.iid) : -1;
@@ -6720,8 +6720,8 @@ R"HTML(data === 'string' ? JSON.parse(data) : data;
                     if (detail) detail.innerHTML = '<div class="flat-empty">Chọn yêu quái bên trái để xem chi tiết</div>';
                 }
             } catch (e) {
-                console.error('Phân)HTML" \
-R"HTML( tích dữ liệu yêu quái thất bại:', e);
+                console.error('Phân tích dữ liệu yêu quái t)HTML" \
+R"HTML(hất bại:', e);
             }
         };
 
@@ -6746,8 +6746,8 @@ R"HTML( tích dữ liệu yêu quái thất bại:', e);
             monsters.forEach((monster, index) => {
                                 const row = document.createElement('div');
                 row.className = 'mb-row' + (window.selectedMonsterIndex === index ? ' is-selected' : '');
-)HTML" \
-R"HTML(                row.onclick = () => window.selectMonster(index);
+                row.oncl)HTML" \
+R"HTML(ick = () => window.selectMonster(index);
 
                 // 获取性格名称
                 const geniusName = monster.geniusName || geniusNames[monster.geniusType] || 'Cân bằng';
@@ -6769,9 +6769,9 @@ R"HTML(                row.onclick = () => window.selectMonster(index);
                 }
 
                 // 判断是否首发
-                const isFirst = monster.isfirst === )HTML" \
-R"HTML(1;
-                const nameStyle = isFirst ? 'color: var(--color-primary); font-weight: 600;' : 'color: var(--color-text-primary);';
+                const isFirst = monster.isfirst === 1;
+                const)HTML" \
+R"HTML( nameStyle = isFirst ? 'color: var(--color-primary); font-weight: 600;' : 'color: var(--color-text-primary);';
                 const firstBadge = isFirst ? '<span style="background: var(--color-primary); color: white; padding: 0 2px; border-radius: 2px; font-size: 7px; margin-right: 2px;">Đầu</span>' : '';
 
                 // 系别颜色（兼容越南语与 4399 原始中文系别）
@@ -6781,8 +6781,8 @@ R"HTML(1;
                     'Lôi': '#c9a227', 'Ảo': '#ab47bc', 'Quái': '#616161', 'Phong': '#00838f', 'Linh': '#00897b',
                     '金': '#b8860b', '木': '#2e7d32', '水': '#1565c0', '火': '#d84315', '土': '#795548',
                     '妖': '#7b1fa2', '魔': '#4a148c', '毒': '#558b2f', '圣': '#b8860b', '翼': '#4f86c6',
-                    '雷': '#c9a227', '幻': '#ab47bc', )HTML" \
-R"HTML('怪': '#616161', '风': '#00838f', '灵': '#00897b'
+                    '雷': '#c9a227', '幻': '#ab47bc', '怪': '#616161', '风': '#0)HTML" \
+R"HTML(0838f', '灵': '#00897b'
                 };
                 const typeColor = elemColor[monster.typeName] || 'var(--color-text-primary)';
 
@@ -6799,8 +6799,8 @@ R"HTML('怪': '#616161', '风': '#00838f', '灵': '#00897b'
                     const mag = monster.geniusList[2].value;     // 法术
                     const res = monster.geniusList[3].value;     // 抗性
                     const spd = monster.geniusList[5].value;     // 速度
-                    aptitudeDisplay = `${shortAptit)HTML" \
-R"HTML(ude} HP${hp}/Công${atk}/Thủ${def}/Pháp${mag}/Kháng${res}/Tốc${spd}`;
+                    aptitudeDisplay = `${shortAptitude} HP${hp}/Công${atk}/)HTML" \
+R"HTML(Thủ${def}/Pháp${mag}/Kháng${res}/Tốc${spd}`;
                 }
 
                 const safeMonsterName = escapeInventoryHtml(monster.name || 'Chưa rõ');
@@ -6813,9 +6813,9 @@ R"HTML(ude} HP${hp}/Công${atk}/Thủ${def}/Pháp${mag}/Kháng${res}/Tốc${spd}
                 row.innerHTML = `
                     <span style="text-align: center; color: var(--color-text-tertiary); font-variant-numeric: tabular-nums;">${index + 1}</span>
                     <span style="text-align: center; ${nameStyle}" title="${safeMonsterName}">${firstBadge}${safeMonsterName}</span>
-                    <span style="text-align: center; color: var(--color-text-tertiary); font-size: 8.5px;">${monster.iid)HTML" \
-R"HTML( || 0}</span>
-                    <span style="text-align: center; color: ${sexColor};">${sexName}</span>
+                    <span style="text-align: center; color: var(--color-text-tertiary); font-size: 8.5px;">${monster.iid || 0}</span>
+          )HTML" \
+R"HTML(          <span style="text-align: center; color: ${sexColor};">${sexName}</span>
                     <span style="text-align: center;">${monster.level || 1}</span>
                     <span style="text-align: center; color: #d13438; font-variant-numeric: tabular-nums;">${monster.hp || 0}</span>
                     <span style="text-align: center; color: ${typeColor}; font-weight: 500;">${safeTypeName}</span>
@@ -6831,8 +6831,8 @@ R"HTML( || 0}</span>
         /**
          * 选择妖怪并显示详情
          */
-        window.selectMonster = function(ind)HTML" \
-R"HTML(ex, renderSelection = true) {
+        window.selectMonster = function(index, renderSelection = tr)HTML" \
+R"HTML(ue) {
             window.selectedMonsterIndex = index;
             const monsters = window.currentMonsterData.monsters || [];
             const monster = monsters[index];
@@ -6857,8 +6857,8 @@ R"HTML(ex, renderSelection = true) {
             let skillsHtml = '';
             if (monster.skills && monster.skills.length > 0) {
                 monster.skills.forEach(skill => {
-                 )HTML" \
-R"HTML(   const safeSkillName = escapeInventoryHtml(skill.name || ('Kỹ năng ' + skill.id));
+                    const safeSkillName =)HTML" \
+R"HTML( escapeInventoryHtml(skill.name || ('Kỹ năng ' + skill.id));
                     skillsHtml += `<div class="skill-row"><div>${safeSkillName}</div><div>${skill.pp || 0}/${skill.maxPp || 0}</div></div>`;
                 });
             } else {
@@ -6877,8 +6877,8 @@ R"HTML(   const safeSkillName = escapeInventoryHtml(skill.name || ('Kỹ năng '
             }
 
             const safeMonsterName = escapeInventoryHtml(monster.name || 'Chưa rõ');
-            const safeTypeName = escapeInventor)HTML" \
-R"HTML(yHtml(monster.typeName || 'Chưa rõ');
+            const safeTypeName = escapeInventoryHtml(monster.typeName |)HTML" \
+R"HTML(| 'Chưa rõ');
             const safeGeniusName = escapeInventoryHtml(geniusName);
             const safeAptitudeName = escapeInventoryHtml(aptitudeName);
 
@@ -6889,8 +6889,8 @@ R"HTML(yHtml(monster.typeName || 'Chưa rõ');
                     ${isFirst ? '<span class="badge badge-success" style="padding: 0 4px; font-size: 8px;">Ra đầu</span>' : ''}
                     <span style="margin-left: auto; flex: none; font-size: 8.5px; color: var(--color-text-tertiary);">Lv${monster.level || 1}</span>
                 </div>
-                <div style="display: flex; g)HTML" \
-R"HTML(ap: 4px; font-size: 8.5px; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden;">
+                <div style="display: flex; gap: 4px; font-size: 8.5p)HTML" \
+R"HTML(x; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden;">
                     <span style="overflow: hidden; text-overflow: ellipsis;">${safeTypeName} · ${sexName} · ${safeGeniusName} · ${safeAptitudeName}</span>
                     <span style="margin-left: auto; flex: none; font-variant-numeric: tabular-nums;">EXP ${expPct}%</span>
                 </div>
@@ -6901,9 +6901,9 @@ R"HTML(ap: 4px; font-size: 8.5px; color: var(--color-text-tertiary); white-space
                 <div class="mb-sec">Thuộc tính cơ bản</div>
                 <div class="mb-kv three">
                     <div><span class="bp-k">Máu</span><span class="bp-v" style="color: #d13438;">${monster.hp || 0}</span></div>
-                    <div><span class="bp-k">Tấn công</span><span class="bp-v" style="color: #c26a00;">${monster.attack || 0}</sp)HTML" \
-R"HTML(an></div>
-                    <div><span class="bp-k">Phòng thủ</span><span class="bp-v" style="color: #2f6fb5;">${monster.defence || 0}</span></div>
+                    <div><span class="bp-k">Tấn công</span><span class="bp-v" style="color: #c26a00;">${monster.attack || 0}</span></div>
+              )HTML" \
+R"HTML(      <div><span class="bp-k">Phòng thủ</span><span class="bp-v" style="color: #2f6fb5;">${monster.defence || 0}</span></div>
                     <div><span class="bp-k">Pháp thuật</span><span class="bp-v" style="color: #8e44ad;">${monster.magic || 0}</span></div>
                     <div><span class="bp-k">Kháng tính</span><span class="bp-v" style="color: #12876f;">${monster.resistance || 0}</span></div>
                     <div><span class="bp-k">Tốc độ</span><span class="bp-v" style="color: #2e7d32;">${monster.speed || 0}</span></div>
@@ -6914,9 +6914,9 @@ R"HTML(an></div>
                 <div class="mb-kv three">
                     ${(() => {
                         if (!monster.geniusList || monster.geniusList.length === 0) return '<div style="color: var(--color-text-tertiary);">Không có dữ liệu tư chất</div>';
-                        const starColors = ['', '#9e9e9e', '#4caf50', '#2196f3', '#9c27b0)HTML" \
-R"HTML(', '#ff9800'];
-                        // geniusList顺序：攻击[0]/防御[1]/法术[2]/抗性[3]/体力[4]/速度[5]
+                        const starColors = ['', '#9e9e9e', '#4caf50', '#2196f3', '#9c27b0', '#ff9800'];
+         )HTML" \
+R"HTML(               // geniusList顺序：攻击[0]/防御[1]/法术[2]/抗性[3]/体力[4]/速度[5]
                         // 显示顺序：体力/攻击/防御/法术/抗性/速度
                         const displayOrder = [4, 0, 1, 2, 3, 5];
                         return displayOrder.map(idx => {
@@ -6931,8 +6931,8 @@ R"HTML(', '#ff9800'];
                     })()}
                 </div>
 
-                <div class="mb-sec">Kỹ năng <span style="margin-left: auto;">${monster.skills ? monster.skills.len)HTML" \
-R"HTML(gth : 0} chiêu</span></div>
+                <div class="mb-sec">Kỹ năng <span style="margin-left: auto;">${monster.skills ? monster.skills.length : 0} chiêu</span></d)HTML" \
+R"HTML(iv>
                 ${skillsHtml}
 
                 <div class="mb-sec">Linh Ngọc <span style="margin-left: auto;">${monster.symmList ? monster.symmList.length : 0} viên</span></div>
@@ -6960,9 +6960,9 @@ R"HTML(gth : 0} chiêu</span></div>
          */
         window.refreshPackItems = function() {
             if (window.chrome && window.chrome.webview) {
-                window.chrome.webview.postMes)HTML" \
-R"HTML(sage({
-                    type: 'refresh_pack_items'
+                window.chrome.webview.postMessage({
+                 )HTML" \
+R"HTML(   type: 'refresh_pack_items'
                 });
                 window.updateHelperText('Đang làm mới túi đồ...');
             }
@@ -6992,9 +6992,9 @@ R"HTML(sage({
          * 选择道具
          * @param {number} itemId - 道具ID
          * @param {string} itemName - 道具名称
-         * @param {numb)HTML" \
-R"HTML(er} value - 道具效果值
-         * @param {string} type - 道具类型 ('hp' 或 'mp')
+         * @param {number} value - 道具效果值
+      )HTML" \
+R"HTML(   * @param {string} type - 道具类型 ('hp' 或 'mp')
          */
         window.selectItem = function(itemId, itemName, value, type) {
             window.selectedItemId = itemId;
@@ -7012,9 +7012,9 @@ R"HTML(er} value - 道具效果值
             const hintEl = document.getElementById('selected-item-hint');
             if (hintEl) {
                 hintEl.innerHTML = '<span style="color: var(--color-primary);">✓</span> ' + escapeInventoryHtml(itemName) +
-                    ' <span style="color: ' + valueColor + ';">+' + escapeInventoryHtml(value) + )HTML" \
-R"HTML(typeText + '</span>';
-            }
+                    ' <span style="color: ' + valueColor + ';">+' + escapeInventoryHtml(value) + typeText + '</span>';
+  )HTML" \
+R"HTML(          }
 
             window.updateHelperText('Đã chọn: ' + itemName + ' (Hiệu ứng: +' + value + typeText + ')');
         };
@@ -7039,9 +7039,9 @@ R"HTML(typeText + '</span>';
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'buy_item',
-                    itemId: wi)HTML" \
-R"HTML(ndow.selectedItemId,
-                    count: count
+                    itemId: window.selectedItemId,
+   )HTML" \
+R"HTML(                 count: count
                 });
                 window.updateHelperText('Đang mua: ' + window.selectedItemName + ' x' + count);
             }
@@ -7069,9 +7069,9 @@ R"HTML(ndow.selectedItemId,
         window.selectedBossId = 0;  // 当前选中的BOSS ID
 
         function escapeBossHtml(value) {
-            return String(value == )HTML" \
-R"HTML(null ? '' : value)
-                .replace(/&/g, '&amp;')
+            return String(value == null ? '' : value)
+     )HTML" \
+R"HTML(           .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
@@ -7100,9 +7100,9 @@ R"HTML(null ? '' : value)
         /**
          * 渲染BOSS下拉选择框
          */
-        window.renderBossSelect = functi)HTML" \
-R"HTML(on() {
-            const select = document.getElementById('boss-select');
+        window.renderBossSelect = function() {
+            const)HTML" \
+R"HTML( select = document.getElementById('boss-select');
             if (!select) return;
 
             // 保存当前选中的值
@@ -7130,11 +7130,11 @@ R"HTML(on() {
             // 恢复之前选中的值
             if (currentValue && select.querySelector(`option[value="${currentValue}"]`)) {
                 select.value = currentValue;
-      )HTML" \
-R"HTML(      }
+            }
         };
 
-        /**
+    )HTML" \
+R"HTML(    /**
          * 根据搜索框内容过滤BOSS选项
          */
         window.filterBossSelect = function() {
@@ -7161,8 +7161,8 @@ R"HTML(      }
             const filteredBosses = keyword
                 ? cachedBossList.filter(boss =>
                     boss.name.toLowerCase().includes(keyword) ||
-                    bo)HTML" \
-R"HTML(ss.id.toString().includes(keyword)
+                    boss.id.toString().include)HTML" \
+R"HTML(s(keyword)
                 )
                 : cachedBossList;
 
@@ -7194,8 +7194,8 @@ R"HTML(ss.id.toString().includes(keyword)
             }
 
             // 查找BOSS信息
-            )HTML" \
-R"HTML(const boss = window.bossList.find(b => b.id === bossIdNum);
+            const boss = window.boss)HTML" \
+R"HTML(List.find(b => b.id === bossIdNum);
             if (boss) {
                 if (info) {
                     info.innerHTML = `Đã chọn: <span style="color: var(--color-primary); font-weight: 600;">${escapeBossHtml(boss.name)}</span> (ID: ${escapeBossHtml(boss.id)})`;
@@ -7218,9 +7218,9 @@ R"HTML(const boss = window.bossList.find(b => b.id === bossIdNum);
                     // 添加默认选项
                     const defaultOption = document.createElement('option');
                     defaultOption.value = '0';
-                    defaultOption.textContent = '-- )HTML" \
-R"HTML(Chọn BOSS --';
-                    select.appendChild(defaultOption);
+                    defaultOption.textContent = '-- Chọn BOSS --';
+         )HTML" \
+R"HTML(           select.appendChild(defaultOption);
 
                     // 添加所有BOSS选项
                     window.bossList.forEach(b => {
@@ -7250,10 +7250,10 @@ R"HTML(Chọn BOSS --';
                     window.updateHelperText('Vui lòng chọn một BOSS trước');
                 }
                 return;
-       )HTML" \
-R"HTML(     }
+            }
 
-            if (window.chrome && window.chrome.webview) {
+            if ()HTML" \
+R"HTML(window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage({
                     type: 'enter_boss_battle',
                     bossId: window.selectedBossId
@@ -7274,8 +7274,8 @@ R"HTML(     }
             const announcement = document.getElementById('update-dialog-announcement');
             const content = document.getElementById('update-dialog-content');
             const confirmBtn = document.getElementById('update-dialog-confirm');
-            const cancelBtn = document.getEl)HTML" \
-R"HTML(ementById('update-dialog-cancel');
+            const cancelBtn = document.getElementById('update-dialog)HTML" \
+R"HTML(-cancel');
 
             if (!overlay || !announcement || !content || !confirmBtn || !cancelBtn) {
                 console.error('Update dialog elements not found');
@@ -7303,8 +7303,8 @@ R"HTML(ementById('update-dialog-cancel');
             };
 
             // 绑定取消按钮事件
-            cancelBt)HTML" \
-R"HTML(n.onclick = hideUpdateDialog;
+            cancelBtn.onclick = hideUpdateDi)HTML" \
+R"HTML(alog;
 
             // 显示对话框
             overlay.classList.add('show');
@@ -7334,8 +7334,8 @@ R"HTML(n.onclick = hideUpdateDialog;
             const cancelBtn = document.getElementById('key-login-cancel');
 
             if (!overlay || !input || !confirmBtn || !cancelBtn) {
-)HTML" \
-R"HTML(                console.error('Key login dialog elements not found');
+                console.)HTML" \
+R"HTML(error('Key login dialog elements not found');
                 return;
             }
 
@@ -7368,9 +7368,9 @@ R"HTML(                console.error('Key login dialog elements not found');
             overlay.classList.add('show');
 
             // 聚焦输入框
-            setTi)HTML" \
-R"HTML(meout(function() {
-                input.focus();
+            setTimeout(function() {
+     )HTML" \
+R"HTML(           input.focus();
             }, 100);
         }
 
@@ -7397,8 +7397,8 @@ R"HTML(meout(function() {
         }
 
         function startDungeonJump() {
-)HTML" \
-R"HTML(            if (dungeonJumpState !== 'idle') return;
+            if (dungeonJ)HTML" \
+R"HTML(umpState !== 'idle') return;
             const input = document.getElementById('dungeon-layer-input');
             const targetLayer = input.valueAsNumber;
             if (!Number.isInteger(targetLayer) || !input.validity.valid) {
@@ -7415,8 +7415,8 @@ R"HTML(            if (dungeonJumpState !== 'idle') return;
                 window.chrome.webview.postMessage({ type: 'dungeon_jump_start', targetLayer });
             } catch (error) {
                 setDungeonJumpState('idle');
-                updateDunge)HTML" \
-R"HTML(onStatus('Không thể gửi yêu cầu nhảy tầng', 'error');
+                updateDungeonStatus('Không thể gửi )HTML" \
+R"HTML(yêu cầu nhảy tầng', 'error');
             }
         }
 
@@ -7439,8 +7439,8 @@ R"HTML(onStatus('Không thể gửi yêu cầu nhảy tầng', 'error');
         }
 
         window.updateDungeonJumpStatus = function(text) {
-            if (dungeonJumpState === 'stopping' && text === ')HTML" \
-R"HTML(Nhảy tầng phó bản: Đã dừng') {
+            if (dungeonJumpState === 'stopping' && text === 'Nhảy tầng phó bản: Đã dừ)HTML" \
+R"HTML(ng') {
                 setDungeonJumpState('idle');
                 updateDungeonStatus(text, 'info');
             } else if (text === 'Nhảy tầng phó bản: Khởi động thất bại') {
@@ -7462,9 +7462,9 @@ R"HTML(Nhảy tầng phó bản: Đã dừng') {
             dailyOut: 0,
             weeklyOut: 0,
             spiritList: [],
-           )HTML" \
-R"HTML( selectedSpirit: null,
-            lastRecordType: 0
+            selectedSpirit: null,
+ )HTML" \
+R"HTML(           lastRecordType: 0
         };
         let spiritVerification = null;
         let spiritPendingGift = null;
@@ -7488,9 +7488,9 @@ R"HTML( selectedSpirit: null,
                 spiritState.dailyOut > 0 && spiritState.weeklyOut > 0;
         }
 
-        function getSpiritD)HTML" \
-R"HTML(isplayName(spirit) {
-            if (!spirit) {
+        function getSpiritDisplayName(spirit) {
+   )HTML" \
+R"HTML(         if (!spirit) {
                 return 'Tinh Phách chưa rõ';
             }
             const name = spirit.name || ('ID Yêu quái ' + spirit.eggIid);
@@ -7517,9 +7517,9 @@ R"HTML(isplayName(spirit) {
                 return 'Chưa rõ ngày';
             }
             return date.getFullYear() + '-' +
-                String(date.getMonth() + 1).padStart(2, )HTML" \
-R"HTML('0') + '-' +
-                String(date.getDate()).padStart(2, '0');
+                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+           )HTML" \
+R"HTML(     String(date.getDate()).padStart(2, '0');
         }
 
         function getSpiritSkillSummary(spirit) {
@@ -7543,8 +7543,8 @@ R"HTML('0') + '-' +
 
         function getSpiritHistoryNameById(spiritId) {
             const matched = spiritState.spiritList.find(spirit => spirit.eggIid === spiritId);
-            return m)HTML" \
-R"HTML(atched && matched.name ? matched.name : ('ID:' + spiritId);
+            return matched && matched.name ?)HTML" \
+R"HTML( matched.name : ('ID:' + spiritId);
         }
 
         function escapeSpiritHtml(text) {
@@ -7570,9 +7570,9 @@ R"HTML(atched && matched.name ? matched.name : ('ID:' + spiritId);
 
         function requestSpiritOpenUi() {
             if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage) {
-                window.chrome.web)HTML" \
-R"HTML(view.postMessage({
-                    type: 'spiritCollect',
+                window.chrome.webview.postMessage({
+     )HTML" \
+R"HTML(               type: 'spiritCollect',
                     action: 'open_ui'
                 });
             }
@@ -7603,9 +7603,9 @@ R"HTML(view.postMessage({
 
         // 显示精魄列表
         function renderSpiritList() {
-            const container = document.getElementById()HTML" \
-R"HTML('spirit-list');
-            if (!container) return;
+            const container = document.getElementById('spirit-list');
+        )HTML" \
+R"HTML(    if (!container) return;
 
             if (!spiritState.spiritList.length) {
                 spiritState.selectedSpirit = null;
@@ -7624,8 +7624,8 @@ R"HTML('spirit-list');
             let html = '<div class="spirit-list-grid">';
             spiritState.spiritList.forEach(spirit => {
                 const isSelected = spiritState.selectedSpirit && spiritState.selectedSpirit.eggId === spirit.eggId;
-                html += '<div)HTML" \
-R"HTML( class="spirit-item' + (isSelected ? ' selected' : '') + '" onclick="selectSpirit(' + spirit.eggId + ')" title="' + escapeSpiritHtml(getSpiritSkillSummary(spirit)) + '">' +
+                html += '<div class="spirit-item' + ()HTML" \
+R"HTML(isSelected ? ' selected' : '') + '" onclick="selectSpirit(' + spirit.eggId + ')" title="' + escapeSpiritHtml(getSpiritSkillSummary(spirit)) + '">' +
                     '<div class="spirit-item-top">' +
                         '<span class="spirit-item-name">' + escapeSpiritHtml(getSpiritDisplayName(spirit)) + '</span>' +
                         '<span class="spirit-item-tag">#' + spirit.eggId + '</span>' +
@@ -7637,9 +7637,9 @@ R"HTML( class="spirit-item' + (isSelected ? ' selected' : '') + '" onclick="sele
                     '</div>' +
                 '</div>';
             });
-            )HTML" \
-R"HTML(html += '</div>';
-            container.innerHTML = html;
+            html += '</div>';
+      )HTML" \
+R"HTML(      container.innerHTML = html;
         }
 
         // 选择精魄
@@ -7663,10 +7663,10 @@ R"HTML(html += '</div>';
             const selected = spiritState.selectedSpirit;
             if (!selected) {
                 updateSpiritStatus('Vui lòng chọn Tinh Phách cần tặng trước', 'error');
-                ret)HTML" \
-R"HTML(urn;
+                return;
             }
-            if (spiritState.dailyOut <= 0 || spiritState.weeklyOut <= 0) {
+     )HTML" \
+R"HTML(       if (spiritState.dailyOut <= 0 || spiritState.weeklyOut <= 0) {
                 updateSpiritStatus(spiritState.dailyOut <= 0 ? 'Đã hết lượt tặng hôm nay' : 'Đã hết lượt tặng tuần này', 'error');
                 return;
             }
@@ -7683,8 +7683,8 @@ R"HTML(urn;
             } catch (error) {
                 spiritVerification = null;
                 updateSpiritGiftButton();
-                updateSpir)HTML" \
-R"HTML(itStatus('Không thể gửi yêu cầu xác minh người chơi', 'error');
+                updateSpiritStatus('Không thể gửi )HTML" \
+R"HTML(yêu cầu xác minh người chơi', 'error');
             }
         }
 
@@ -7707,8 +7707,8 @@ R"HTML(itStatus('Không thể gửi yêu cầu xác minh người chơi', 'error
             const statusEl = document.getElementById('spirit-status');
             if (statusEl) {
                 statusEl.textContent = text;
-                statusEl.style.color)HTML" \
-R"HTML( = type === 'error' ? '#c62828' : type === 'success' ? '#2e7d32' : 'var(--color-text-tertiary)';
+                statusEl.style.color = type === 'error' ? '#)HTML" \
+R"HTML(c62828' : type === 'success' ? '#2e7d32' : 'var(--color-text-tertiary)';
             }
         }
 
@@ -7729,9 +7729,9 @@ R"HTML( = type === 'error' ? '#c62828' : type === 'success' ? '#2e7d32' : 'var(-
             const messageEl = document.getElementById('spirit-confirm-message');
             const confirmBtn = document.getElementById('spirit-confirm-accept');
             const cancelBtn = document.getElementById('spirit-confirm-cancel');
-            spiritPendingGift =)HTML" \
-R"HTML( gift;
-            updateSpiritGiftButton();
+            spiritPendingGift = gift;
+            updat)HTML" \
+R"HTML(eSpiritGiftButton();
             window.chrome.webview.postMessage({ type: 'spirit-confirm-dialog-show' });
             messageEl.textContent = 'Bạn có chắc muốn tặng [' + gift.spiritName + '] cho [' + playerName + '] (ID Kabo ' + gift.friendId + ') không?';
 
@@ -7750,9 +7750,9 @@ R"HTML( gift;
                 if (spiritPendingGift !== gift) return;
                 if (!isSpiritGiftCurrent(gift)) {
                     hideSpiritConfirmDialog();
-                    updateSpiritStatus('Người nhận, Tinh Phách hoặc số lượt còn lại đã thay đổi, vui lòng xác minh )HTML" \
-R"HTML(lại', 'error');
-                    return;
+                    updateSpiritStatus('Người nhận, Tinh Phách hoặc số lượt còn lại đã thay đổi, vui lòng xác minh lại', 'error');
+        )HTML" \
+R"HTML(            return;
                 }
                 spiritSending = true;
                 hideSpiritConfirmDialog();
@@ -7774,9 +7774,9 @@ R"HTML(lại', 'error');
         window.handleSpiritCollectData = function(data) {
             switch(data.type) {
                 case 'spiritState':
-                    spiritState.dailyOut = data.data.dOut;)HTML" \
-R"HTML(
-                    spiritState.weeklyOut = data.data.wOut;
+                    spiritState.dailyOut = data.data.dOut;
+                    spi)HTML" \
+R"HTML(ritState.weeklyOut = data.data.wOut;
                     document.getElementById('spirit-daily-out').textContent = data.data.dOut;
                     document.getElementById('spirit-weekly-out').textContent = data.data.wOut;
                     updateSpiritStatus('Đã cập nhật trạng thái tặng', 'success');
@@ -7792,8 +7792,8 @@ R"HTML(
                     spiritVerification = null;
                     updateSpiritGiftButton();
                     if (!isSpiritGiftCurrent(gift) || typeof data.playerName !== 'string' || !data.playerName.trim()) {
-                        updat)HTML" \
-R"HTML(eSpiritStatus('Thông tin người chơi hoặc Tinh Phách đã thay đổi hoặc không hợp lệ, vui lòng xác minh lại', 'error');
+                        updateSpiritStatus('Thông tin)HTML" \
+R"HTML( người chơi hoặc Tinh Phách đã thay đổi hoặc không hợp lệ, vui lòng xác minh lại', 'error');
                         break;
                     }
                     showSpiritConfirmDialog(data.playerName, gift);
@@ -7812,8 +7812,8 @@ R"HTML(eSpiritStatus('Thông tin người chơi hoặc Tinh Phách đã thay đ�
                     if (data.json) {
                         try {
                             const recordList = JSON.parse(data.json);
-                            if (Array.isArr)HTML" \
-R"HTML(ay(recordList) && recordList.length > 0) {
+                            if (Array.isArray(recordList) && record)HTML" \
+R"HTML(List.length > 0) {
                                 recordList.forEach(item => {
                                     if (Array.isArray(item) && item.length >= 5) {
                                         const date = new Date(item[3] * 1000);
@@ -7824,9 +7824,9 @@ R"HTML(ay(recordList) && recordList.length > 0) {
                                         } else {
                                             recordText += '[' + dateText + '] Bạn đã tặng [' + item[1] + '] 1 [Tinh Phách ' + spiritName + ']\n';
                                         }
-                  )HTML" \
-R"HTML(                  }
-                                });
+                                    }
+    )HTML" \
+R"HTML(                            });
                             } else {
                                 recordText += 'Chưa có lịch sử';
                             }
@@ -7846,9 +7846,9 @@ R"HTML(                  }
                     updateSpiritStatus(data.message || 'Tặng Tinh Phách thành công!', 'success');
                     // 重新获取精魄列表
                     setTimeout(() => getSpiritList(), 500);
-               )HTML" \
-R"HTML(     break;
-            }
+                    break;
+            )HTML" \
+R"HTML(}
         };
         // 万妖盛会PVP功能
         document.addEventListener('DOMContentLoaded', function() {
@@ -7869,9 +7869,9 @@ R"HTML(     break;
 
             // 取消匹配按钮
             const cancelMatchBtn = document.getElementById('battlesix-cancel-match');
-            if (cancelMatchBtn)HTML" \
-R"HTML() {
-                cancelMatchBtn.onclick = function() {
+            if (cancelMatchBtn) {
+                canc)HTML" \
+R"HTML(elMatchBtn.onclick = function() {
                     if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage) {
                         window.chrome.webview.postMessage({
                             type: 'battlesix_cancel_match'

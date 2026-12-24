@@ -181,7 +181,7 @@
         window.oneKeyXuantta = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'one_key_xuantta'
+                    type: 'one_key_xuantta'
                 }));
             }
         };
@@ -190,7 +190,7 @@
         window.buyDice18 = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'buy_dice_18'
+                    type: 'buy_dice_18'
                 }));
             }
         };
@@ -199,7 +199,7 @@
         window.queryShuangTai = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'query_shuangtai'
+                    type: 'query_shuangtai'
                 }));
             }
         };
@@ -210,7 +210,7 @@
             var blockBattle = blockBattleCb ? blockBattleCb.checked : false;
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'start_shuangtai',
+                    type: 'start_shuangtai',
                     blockBattle: blockBattle
                 }));
                 // 更新按钮状态
@@ -225,7 +225,7 @@
         window.stopShuangTai = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_shuangtai'
+                    type: 'stop_shuangtai'
                 }));
                 // 更新按钮状态
                 var startBtn = document.getElementById('start-shuangtai');
@@ -702,7 +702,7 @@
             window.updateHelperText('Đang tải số lượt còn lại của hoạt động...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'refresh_activity_counts'
+                    type: 'refresh_activity_counts'
                 }));
             }
         };
@@ -726,7 +726,7 @@
 
             window.updateHelperText('Bắt đầu chạy ' + picked.length + ' hoạt động (lần lượt đến khi hết lượt)...');
             window.chrome.webview.postMessage(JSON.stringify({
-                action: 'one_key_latest_batch',
+                type: 'one_key_latest_batch',
                 activity_ids: picked
             }));
         };
@@ -736,7 +736,7 @@
             window.updateHelperText('Đang dừng hoạt động mới nhất...');
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_latest_activities'
+                    type: 'stop_latest_activities'
                 }));
             }
         };
@@ -762,7 +762,7 @@
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'start_heaven_furui',
+                    type: 'start_heaven_furui',
                     maxBoxes: maxBoxes
                 }));
             }
@@ -780,7 +780,7 @@
 
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_heaven_furui'
+                    type: 'stop_heaven_furui'
                 }));
             }
         };
@@ -802,7 +802,7 @@
         window.oneKeyHorseCompetition = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'one_key_horse_competition'
+                    type: 'one_key_horse_competition'
                 }));
             }
         };
@@ -810,7 +810,7 @@
         window.stopHorseCompetition = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
-                    action: 'stop_horse_competition'
+                    type: 'stop_horse_competition'
                 }));
             }
         };

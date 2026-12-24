@@ -528,12 +528,14 @@ void HandleStartHeavenFuruiCommand(const std::wstring& msg) {
         TryParseIntInRangeLocal(maxBoxesStr, 1, HeavenFurui::DAILY_OPEN_LIMIT,
                                 HeavenFurui::DAILY_OPEN_LIMIT, maxBoxes);
     }
-    HandleBoolResultCommand(
-        [maxBoxes]() {
-            return StartOneKeyHeavenFuruiPacket(maxBoxes);
-        },
-        L"Rương Phúc Thụy: Bắt đầu tìm và mở rương (mỗi lần mở tốn tiền đồng)...",
-        L"Khởi động Rương Phúc Thụy thất bại");
+    if (StartOneKeyHeavenFuruiPacket(maxBoxes)) {
+        SetHelperText(L"Rương Phúc Thụy: Bắt đầu tìm và mở rương (mỗi lần mở tốn tiền đồng)...");
+        return;
+    }
+    SetHelperText(L"Khởi động Rương Phúc Thụy thất bại, vui lòng vào trò chơi trước");
+    // 前端点击时已先禁用开始按钮；工作线程没起来就不会有收尾回调，必须在这里复位界面，
+    // 否则按钮会一直停在「运行中」状态。
+    UIBridge::Instance().ExecuteJS(L"if(window.onHeavenFuruiComplete) window.onHeavenFuruiComplete();");
 }
 
 void HandleStopHeavenFuruiCommand() {
@@ -1058,7 +1060,12 @@ public:
         std::wstring command;
         bool commandIsString = false;
         if (!trimmed.empty() && trimmed.front() == L'{') {
-            if (!ExtractTopLevelJsonValue(trimmed, L"type", command, commandIsString) || !commandIsString) {
+            // 优先按顶层 type 路由（例如 {type:'spiritCollect', action:'open_ui'}），
+            // 未提供 type 时回退到顶层 action，避免旧格式消息被静默丢弃。
+            const bool hasType = ExtractTopLevelJsonValue(trimmed, L"type", command, commandIsString) && commandIsString;
+            const bool hasAction = !hasType &&
+                ExtractTopLevelJsonValue(trimmed, L"action", command, commandIsString) && commandIsString;
+            if (!hasType && !hasAction) {
                 return E_INVALIDARG;
             }
         } else {
@@ -1192,7 +1199,7 @@ public:
             HandleStartHeavenFuruiCommand(msg);
         } else if (command == L"stop_heaven_furui") {
             HandleStopHeavenFuruiCommand();
-        } else if (command == L"decompose_lingyu") {
+        } else if (command == L"decompose_lingyu" || command == L"decompose_lingyu_batch") {
             HandleDecomposeLingyuCommand(msg);
         } else if (command == L"add_hijack_rule") {
             HandleAddHijackRuleCommand(msg);
