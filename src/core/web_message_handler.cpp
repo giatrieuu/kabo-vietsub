@@ -226,10 +226,16 @@ void SetHelperText(const wchar_t* text) {
     SetHelperText(text ? std::wstring(text) : std::wstring());
 }
 
-void UpdateDungeonJumpStatus(const std::wstring& text) {
-    UIBridge::Instance().ExecuteJS(
-        L"if(window.updateDungeonJumpStatus) { window.updateDungeonJumpStatus('" +
-        UIBridge::EscapeJsonString(text) + L"'); }");
+void UpdateDungeonJumpStatus(const std::wstring& text, const wchar_t* phase = nullptr) {
+    std::wstring script = L"if(window.updateDungeonJumpStatus) { window.updateDungeonJumpStatus('" +
+                          UIBridge::EscapeJsonString(text) + L"'";
+    if (phase != nullptr && *phase != L'\0') {
+        script += L", '";
+        script += phase;
+        script += L"'";
+    }
+    script += L"); }";
+    UIBridge::Instance().ExecuteJS(script);
 }
 
 void ClearPacketListView() {
@@ -251,10 +257,12 @@ void ClearPacketListView() {
 void ParsePacketIndexArray(const std::wstring& msg, std::vector<DWORD>& indices);
 void ParseUInt32Array(const std::wstring& msg, const std::wstring& key, std::vector<uint32_t>& values);
 
-void LaunchBackgroundTask(const wchar_t* name, std::function<void()> task) {
+bool LaunchBackgroundTask(const wchar_t* name, std::function<void()> task) {
     if (!ManagedThread::Start(name, std::move(task))) {
         SetHelperText(L"Khởi chạy tác vụ nền thất bại");
+        return false;
     }
+    return true;
 }
 
 void HandleSendRawPacketCommand(const std::wstring& msg) {
@@ -301,8 +309,15 @@ void HandleDeleteSelectedPacketsCommand(const std::wstring& msg) {
 }
 
 void HandleSetSpeedCommand(const std::wstring& msg) {
-    const float speed = static_cast<float>(_wtof(GetTrimmedJsonValue(msg, L"speed").c_str()));
-    AppHost::ApplySpeedhack(speed);
+    float speed = static_cast<float>(_wtof(GetTrimmedJsonValue(msg, L"speed").c_str()));
+    if (!(speed >= 1.0f)) {
+        speed = 1.0f;
+    } else if (speed > 5.0f) {
+        speed = 5.0f;
+    }
+    if (!AppHost::ApplySpeedhack(speed)) {
+        SetHelperText(L"Áp dụng tốc độ thất bại (bộ tăng tốc chưa khởi tạo được)");
+    }
 }
 
 template <typename BoolTarget>
@@ -373,11 +388,18 @@ void HandleSetAutoGoHomeEnabledCommand(const std::wstring& msg) {
 }
 
 void HandleQueryLingyuCommand() {
-    SendQueryLingyuPacket();
+    // SendQueryLingyuPacket 内含 300ms 间隔，放到后台线程执行，避免阻塞 WebView2 UI 线程。
+    LaunchBackgroundTask(L"query_lingyu", []() {
+        if (!SendQueryLingyuPacket()) {
+            SetHelperText(L"Làm mới Linh Ngọc thất bại, vui lòng vào trò chơi trước");
+        }
+    });
 }
 
 void HandleQueryMonstersCommand() {
-    SendQueryMonsterPacket();
+    if (!SendQueryMonsterPacket()) {
+        SetHelperText(L"Làm mới Túi Yêu Quái thất bại, vui lòng vào trò chơi trước");
+    }
 }
 
 void HandleRefreshPackItemsCommand() {
@@ -401,6 +423,8 @@ void HandleBuyDice18Command() {
 
 void HandleClearPacketListCommand() {
     ClearPacketList();
+    // 同步清空待刷新队列并递增世代号，防止在途批次把已删除封包刷回列表。
+    SyncPacketsToUI();
 }
 
 void HandleStartInterceptCommand() {
@@ -493,16 +517,16 @@ void HandleQueryShuangTaiMonstersCommand() {
 
 void HandleStartShuangTaiCommand(const std::wstring& msg) {
     const bool blockBattle = GetJsonBoolValue(msg, L"blockBattle");
-    HandleBoolResultCommand(
-        [blockBattle]() {
-            return StartOneKeyShuangTaiPacket(blockBattle);
-        },
-        L"Đã bắt đầu luyện cấp Song Đài Cốc, vui lòng xem nhật ký hỗ trợ",
-        L"Khởi động luyện cấp Song Đài Cốc thất bại, vui lòng nhấn nút tra cứu để lấy dữ liệu Yêu quái trước");
+    if (StartOneKeyShuangTaiPacket(blockBattle)) {
+        SetHelperText(L"Đã bắt đầu luyện cấp Song Đài Cốc, vui lòng xem nhật ký hỗ trợ");
+        return;
+    }
+    SetHelperText(L"Khởi động luyện cấp Song Đài Cốc thất bại, vui lòng nhấn nút tra cứu để lấy dữ liệu Yêu quái trước");
+    UIBridge::Instance().ExecuteJS(L"if(window.setShuangTaiRunning) { window.setShuangTaiRunning(false); }");
 }
 
 void HandleStopShuangTaiCommand() {
-    HandleActionWithTextCommand(StopShuangTai, L"Đã dừng luyện cấp Song Đài Cốc");
+    StopShuangTai();
 }
 
 void HandleCancelBattlesixMatchCommand() {
@@ -516,7 +540,10 @@ void HandleCancelBattlesixMatchCommand() {
         L"Vạn Yêu Thịnh Hội: Hủy ghép trận thất bại");
 }
 
+void HandleHorseCompetitionProgressCommand(HorseProgressPhase phase, const std::wstring& progress);
+
 void HandleStopHorseCompetitionCommand() {
+    SetHorseProgressCallback(HandleHorseCompetitionProgressCommand);
     RequestStopHorseCompetition();
 }
 
@@ -629,6 +656,10 @@ void HandleSetBattleSixAutoBattleEnabledCommand(const std::wstring& msg) {
     const std::wstring enabledStr = GetTrimmedJsonValue(msg, L"enabled");
     const bool enabled = (enabledStr == L"true");
     g_battleSixAuto.SetAutoBattle(enabled);
+    if (!enabled && !g_battleSixAuto.IsAutoMatching()) {
+        // 取消勾选时立即脱离当前战斗接管，避免继续自动发 BATTLE_PLAY_OVER / BATTLE_END_SEND。
+        g_battleSixAuto.EndBattle();
+    }
     SetHelperText(enabled ? L"Vạn Yêu Thịnh Hội: Đã bật tự động chiến đấu" : L"Vạn Yêu Thịnh Hội: Đã tắt tự động chiến đấu");
 }
 
@@ -636,16 +667,26 @@ void HandleStartDungeonJumpCommand(const std::wstring& msg) {
     const std::wstring layerStr = GetTrimmedJsonValue(msg, L"targetLayer");
     int targetLayer = 1;
     TryParseIntInRangeLocal(layerStr, 1, 9999, 1, targetLayer);
-    UpdateDungeonJumpStatus(std::wstring(L"Nhảy tầng phó bản: Chuẩn bị nhảy đến tầng ") + std::to_wstring(targetLayer) + L"...");
-    LaunchBackgroundTask(L"dungeon_jump_start", [targetLayer]() {
-        if (!StartOneKeyDungeonJumpPacket(targetLayer)) {
-            UpdateDungeonJumpStatus(L"Nhảy tầng phó bản: Khởi động thất bại");
-        }
-    });
+    UpdateDungeonJumpStatus(std::wstring(L"Nhảy tầng phó bản: Chuẩn bị nhảy đến tầng ") + std::to_wstring(targetLayer) + L"...", L"running");
+    if (!LaunchBackgroundTask(L"dungeon_jump_start", [targetLayer]() {
+            if (!StartOneKeyDungeonJumpPacket(targetLayer)) {
+                UpdateDungeonJumpStatus(L"Nhảy tầng phó bản: Khởi động thất bại", L"failed");
+            }
+        })) {
+        UpdateDungeonJumpStatus(L"Nhảy tầng phó bản: Khởi động thất bại", L"failed");
+    }
 }
 
 void HandleStopDungeonJumpCommand() {
-    UpdateDungeonJumpStatus(StopDungeonJump() ? L"Nhảy tầng phó bản: Đã dừng" : L"Nhảy tầng phó bản: Đang hoàn tất, vui lòng xác nhận lại sau");
+    // StopDungeonJump 最多等待 5 秒清理仓库恢复，绝不能同步阻塞 WebView2 UI 线程。
+    if (!LaunchBackgroundTask(L"dungeon_jump_stop", []() {
+            const bool stopped = StopDungeonJump();
+            UpdateDungeonJumpStatus(
+                stopped ? L"Nhảy tầng phó bản: Đã dừng" : L"Nhảy tầng phó bản: Đang hoàn tất, vui lòng xác nhận lại sau",
+                stopped ? L"stopped" : L"running");
+        })) {
+        UpdateDungeonJumpStatus(L"Nhảy tầng phó bản: Đang hoàn tất, vui lòng xác nhận lại sau", L"running");
+    }
 }
 
 void HandleHorseCompetitionProgressCommand(HorseProgressPhase phase, const std::wstring& progress) {
@@ -761,8 +802,10 @@ void HandleStopLatestActivitiesCommand() {
 
 void HandleDecomposeLingyuIndicesCommand(const std::wstring& msg, const wchar_t* indicesKey) {
     const std::wstring jsonArray = GetJsonValue(msg, indicesKey);
-    if (!jsonArray.empty()) {
-        SendDecomposeLingyuPacket(jsonArray);
+    if (jsonArray.empty() || !SendDecomposeLingyuPacket(jsonArray)) {
+        SetHelperText(L"Không thể khởi chạy phân giải Linh Ngọc");
+        // 前端已置 pendingDecomposeIndices 锁，启动失败必须通知复位，否则永远卡在「Đang phân giải」。
+        UIBridge::Instance().ExecuteJS(L"if(window.onDecomposeComplete) window.onDecomposeComplete(false);");
     }
 }
 
@@ -795,30 +838,35 @@ void HandleSpiritCollectGetSpiritsCommand() {
 
 void HandleSpiritCollectVerifyPlayerCommand(const std::wstring& msg) {
     const std::wstring friendIdStr = GetTrimmedJsonValue(msg, L"friendId");
-    if (!friendIdStr.empty()) {
-        uint32_t friendId = static_cast<uint32_t>(_wtol(friendIdStr.c_str()));
-        HandleSpiritCollectSendResultCommand(
-            [friendId]() {
-                return SendSpiritPlayerInfoPacket(friendId);
-            },
-            L"Hệ thống Tinh Phách: Đang xác minh thông tin người chơi...",
-            L"Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại");
+    uint32_t friendId = 0;
+    if (!TryParseUInt32(friendIdStr, friendId) || friendId == 0) {
+        SetHelperText(L"Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại");
+        return;
     }
+    HandleSpiritCollectSendResultCommand(
+        [friendId]() {
+            return SendSpiritPlayerInfoPacket(friendId);
+        },
+        L"Hệ thống Tinh Phách: Đang xác minh thông tin người chơi...",
+        L"Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại");
 }
 
 void HandleSpiritCollectSendSpiritCommand(const std::wstring& msg) {
     const std::wstring friendIdStr = GetTrimmedJsonValue(msg, L"friendId");
     const std::wstring eggIdStr = GetTrimmedJsonValue(msg, L"eggId");
-    if (!friendIdStr.empty() && !eggIdStr.empty()) {
-        uint32_t friendId = static_cast<uint32_t>(_wtol(friendIdStr.c_str()));
-        uint32_t eggId = static_cast<uint32_t>(_wtol(eggIdStr.c_str()));
-        HandleSpiritCollectSendResultCommand(
-            [friendId, eggId]() {
-                return SendSpiritGiftPacket(friendId, eggId);
-            },
-            L"Hệ thống Tinh Phách: Đang gửi Tinh Phách...",
-            L"Hệ thống Tinh Phách: Gửi Tinh Phách thất bại");
+    uint32_t friendId = 0;
+    uint32_t eggId = 0;
+    if (!TryParseUInt32(friendIdStr, friendId) || friendId == 0 ||
+        !TryParseUInt32(eggIdStr, eggId) || eggId == 0) {
+        SetHelperText(L"Hệ thống Tinh Phách: Gửi Tinh Phách thất bại");
+        return;
     }
+    HandleSpiritCollectSendResultCommand(
+        [friendId, eggId]() {
+            return SendSpiritGiftPacket(friendId, eggId);
+        },
+        L"Hệ thống Tinh Phách: Đang gửi Tinh Phách...",
+        L"Hệ thống Tinh Phách: Gửi Tinh Phách thất bại");
 }
 
 void HandleSpiritCollectHistoryCommand(const std::wstring& msg) {
@@ -953,7 +1001,9 @@ void HandleRefreshNoLoginCommand() {
 }
 
 void HandleMuteGameCommand() {
-    AppHost::ToggleProgramVolume();
+    if (!AppHost::ToggleProgramVolume()) {
+        SetHelperText(L"Chưa phát hiện âm thanh trò chơi, vui lòng vào game rồi thử lại");
+    }
 }
 
 void HandleClearIeCacheCommand() {
@@ -966,23 +1016,30 @@ void HandleCopyLoginKeyCommand() {
 
 void HandleKeyLoginCommand(const std::wstring& msg) {
     const std::wstring key = GetJsonValue(msg, L"key");
-    if (!key.empty()) {
-        AppHost::NavigateBrowser(BuildLoginUrl(key));
+    const std::wstring url = BuildLoginUrl(key);
+    if (url.empty()) {
+        SetHelperText(L"Key đăng nhập không hợp lệ");
+        return;
     }
+    AppHost::NavigateBrowser(url);
 }
 
 void HandleAddHijackRuleCommand(const std::wstring& msg) {
-    const bool isSend = GetJsonBoolValue(msg, L"isSend");
-    const bool isBlock = GetJsonBoolValue(msg, L"isBlock");
+    // 前端发送的是 { type: 'add_hijack_rule', rule: { isSend, isRecv, isBlock, pattern, replace } }；
+    // ExtractTopLevelJsonValue 只解析顶层键，必须先解出 rule 对象，否则字段全为空。
+    const std::wstring ruleJson = GetJsonValue(msg, L"rule");
+    const std::wstring& src = ruleJson.empty() ? msg : ruleJson;
+    const bool isSend = GetJsonBoolValue(src, L"isSend");
+    const bool isBlock = GetJsonBoolValue(src, L"isBlock");
     // 以前这里写的是 forRecv = !isSend：两个勾都勾上时 isSend 为真，
     // 接收方向直接被判死，"劫持接收"永远建不出规则。现在按界面真实状态来。
-    const bool hasRecvKey = !GetJsonValue(msg, L"isRecv").empty();
-    const bool isRecv = hasRecvKey ? GetJsonBoolValue(msg, L"isRecv") : !isSend;
+    const bool hasRecvKey = !GetJsonValue(src, L"isRecv").empty();
+    const bool isRecv = hasRecvKey ? GetJsonBoolValue(src, L"isRecv") : !isSend;
     AddHijackRule(isBlock ? HIJACK_BLOCK : HIJACK_REPLACE,
                   isSend,
                   isRecv,
-                  WideToUtf8(GetJsonValue(msg, L"pattern")),
-                  WideToUtf8(GetJsonValue(msg, L"replace")));
+                  WideToUtf8(GetJsonValue(src, L"pattern")),
+                  WideToUtf8(GetJsonValue(src, L"replace")));
 }
 
 void ParseUInt32Array(const std::wstring& msg, const std::wstring& key, std::vector<uint32_t>& values) {

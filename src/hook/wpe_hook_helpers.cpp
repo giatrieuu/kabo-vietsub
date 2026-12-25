@@ -170,20 +170,41 @@ BOOL ExtractLoginKeyFromPacket(const BYTE* pData, DWORD len) {
 }
 
 std::wstring BuildLoginUrl(const std::wstring& hexPacket) {
-    const size_t PREFIX_LEN = 28;
-    if (hexPacket.length() <= PREFIX_LEN) {
+    // 去掉空白符，兼容从 WPE 直接复制带空格的十六进制串；拒绝非 ASCII 字符，
+    // 避免 wchar_t 截断成 char 时误判为合法十六进制。
+    std::string cleanedHex;
+    cleanedHex.reserve(hexPacket.size());
+    for (const wchar_t ch : hexPacket) {
+        if (ch == L' ' || ch == L'\t' || ch == L'\r' || ch == L'\n') {
+            continue;
+        }
+        if (ch > 0x7F) {
+            return L"";
+        }
+        cleanedHex.push_back(static_cast<char>(ch));
+    }
+
+    constexpr size_t kPrefixLen = 28;
+    if (cleanedHex.length() <= kPrefixLen) {
         return L"";
     }
 
-    std::wstring keyHex = hexPacket.substr(PREFIX_LEN);
+    const size_t payloadLen = cleanedHex.length() - kPrefixLen;
+    if ((payloadLen & 1U) != 0) {
+        return L"";
+    }
+
     std::string keyText;
-    keyText.reserve(keyHex.length() / 2);
-    for (size_t i = 0; i + 1 < keyHex.length(); i += 2) {
+    keyText.reserve(payloadLen / 2);
+    for (size_t i = kPrefixLen; i + 1 < cleanedHex.length(); i += 2) {
         BYTE b = 0;
-        if (!TryParseHexBytePair(static_cast<char>(keyHex[i]), static_cast<char>(keyHex[i + 1]), b)) {
+        if (!TryParseHexBytePair(cleanedHex[i], cleanedHex[i + 1], b)) {
             return L"";
         }
         keyText.push_back(static_cast<char>(b));
+    }
+    if (keyText.empty()) {
+        return L"";
     }
 
     return L"http://enter.wanwan4399.com/bin-debug/KBgameindex.html?" + Utf8ToWide(keyText);

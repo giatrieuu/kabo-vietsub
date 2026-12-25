@@ -82,9 +82,23 @@ std::atomic<bool> g_knowledgeGardenRunning{false};
 }  // namespace
 
 void StartKnowledgeGardenAsync(int roundCount, int holdMs) {
+    auto reportResult = [](int sent, int failed, const wchar_t* note) {
+        wchar_t buf[512] = {0};
+        if (note != nullptr) {
+            swprintf_s(buf, 512, L"Vườn Tri Thức: Đã gửi %d gói, lỗi %d gói, %s", sent, failed, note);
+        } else {
+            swprintf_s(buf, 512, L"Vườn Tri Thức: Đã gửi %d gói, lỗi %d gói", sent, failed);
+        }
+        std::wstring script = L"if (window.updateDailyTaskStatus) { window.updateDailyTaskStatus(\"";
+        script += UIBridge::EscapeJsonString(buf);
+        script += L"\", false); }";
+        UIBridge::Instance().ExecuteJS(script);
+    };
+
     bool expected = false;
     if (!g_knowledgeGardenRunning.compare_exchange_strong(expected, true)) {
-        return;  // 上一轮还没跑完，忽略这次点击
+        reportResult(0, 0, L"đang chạy lượt trước");
+        return;
     }
 
     if (roundCount <= 0) {
@@ -94,7 +108,7 @@ void StartKnowledgeGardenAsync(int roundCount, int holdMs) {
         holdMs = 300;
     }
 
-    const bool started = ManagedThread::Start(L"knowledge_garden", [roundCount, holdMs]() {
+    const bool started = ManagedThread::Start(L"knowledge_garden", [roundCount, holdMs, reportResult]() {
         int sent = 0;
         int failed = 0;
         auto add = [&](BOOL ok) {
@@ -128,16 +142,11 @@ void StartKnowledgeGardenAsync(int roundCount, int holdMs) {
         }
 
         g_knowledgeGardenRunning.store(false);
-
-        wchar_t buf[512] = {0};
-        swprintf_s(buf, 512, L"Vườn Tri Thức: Đã gửi %d gói, lỗi %d gói", sent, failed);
-        std::wstring script = L"if (window.updateDailyTaskStatus) { window.updateDailyTaskStatus(\"";
-        script += UIBridge::EscapeJsonString(buf);
-        script += L"\", false); }";
-        UIBridge::Instance().ExecuteJS(script);
+        reportResult(sent, failed, nullptr);
     });
 
     if (!started) {
         g_knowledgeGardenRunning.store(false);
+        reportResult(0, 0, L"khởi tạo luồng thất bại");
     }
 }

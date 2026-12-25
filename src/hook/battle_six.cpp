@@ -13,6 +13,7 @@
 #include "packet_builder.h"
 #include "packet_parser.h"
 #include "packet_protocol.h"
+#include "shuangtai_internal.h"
 #include "ui_bridge.h"
 #include "activity_actions.h"
 #include "packet_io.h"
@@ -1126,6 +1127,7 @@ void ProcessBattleSixBattleEndResponse(const GamePacket& packet) {
 
 // 万妖盛会一键功能实现
 BOOL StartOneKeyBattleSixPacket(int matchCount) {
+    const bool prevAutoBattle = g_battleSixAuto.IsAutoBattleEnabled();
     // 启用自动战斗
     g_battleSixAuto.SetAutoBattle(true);
     
@@ -1134,8 +1136,14 @@ BOOL StartOneKeyBattleSixPacket(int matchCount) {
     g_battleSixAuto.SetAutoMatching(true);
     g_battleSixAuto.SetMatchCount(matchCount);
     
-    // 先发送查询战斗信息封包（打开界面）
-    return SendBattleSixCombatInfoPacket();
+    // 先发送查询战斗信息封包（打开界面）；发包失败必须回滚状态，防止残留自动匹配/自动战斗。
+    if (!SendBattleSixCombatInfoPacket()) {
+        g_battleSixAuto.SetAutoMatching(false);
+        g_battleSixAuto.SetMatchCount(0);
+        g_battleSixAuto.SetAutoBattle(prevAutoBattle);
+        return FALSE;
+    }
+    return TRUE;
 }
 
 BOOL CancelBattleSixMatch() {
@@ -1173,6 +1181,8 @@ static void CopyBattleSixSpiritFromBattle(const BattleEntity& source, BattleSixS
 }
 
 void BattleSixSyncFromBattle(const BattleData& battle, bool initialize) {
+    // 双台谷刷级运行期由 shuangtai.cpp 独占战斗协议；六强赛不能抢接 BATTLE_ROUND/BATTLE_END。
+    if (g_shuangtaiAuto.IsRunning()) return;
     std::lock_guard<std::recursive_mutex> stateLock(g_battleSixAuto.GetStateMutex());
     if (!g_battleSixAuto.IsAutoBattleEnabled()) return;
     if (initialize) {
@@ -1222,6 +1232,7 @@ void BattleSixSyncFromBattle(const BattleData& battle, bool initialize) {
 }
 
 void BattleSixNotifyRoundStart() {
+    if (g_shuangtaiAuto.IsRunning()) return;
     if (g_battleSixAuto.IsInBattle() && g_battleSixAuto.IsAutoBattleEnabled()) {
         g_battleSixRoundToken.fetch_add(1);
         g_battleSixAuto.OnBattleRoundStart();

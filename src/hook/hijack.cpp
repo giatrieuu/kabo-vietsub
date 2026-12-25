@@ -11,6 +11,7 @@
 #include "battle_six.h"
 #include "byte_reader.h"
 #include "dungeon_jump.h"
+#include "managed_thread.h"
 #include "packet_builder.h"
 #include "wpe_hook_internal.h"
 
@@ -53,6 +54,7 @@ BOOL AddHijackRule(HijackType type, bool forSend, bool forRecv,
 VOID ClearHijackRules() {
     CriticalSectionLock lock(g_hijackRulesCS.Get());
     g_HijackRules.clear();
+    g_bHijackEnabled = false;
 }
 
 namespace {
@@ -266,10 +268,10 @@ DWORD SendAllPackets(DWORD intervalMs, DWORD loopCount,
     
     // 循环发送
     g_bStopAutoSend = false;
-    for (DWORD loop = 0; loop < loopCount && !g_bStopAutoSend; ++loop) {
+    for (DWORD loop = 0; loop < loopCount && !g_bStopAutoSend && !ManagedThread::StopRequested(); ++loop) {
         currentLoop = loop + 1;
         
-        for (size_t i = 0; i < sendPackets.size() && !g_bStopAutoSend; ++i) {
+        for (size_t i = 0; i < sendPackets.size() && !g_bStopAutoSend && !ManagedThread::StopRequested(); ++i) {
             // 调用进度回调
             if (progressCallback) {
                 progressCallback(currentLoop, (DWORD)i + 1, packetLabels[i]);
@@ -317,13 +319,14 @@ DWORD SendAllPackets(DWORD intervalMs, DWORD loopCount,
             }
             
             if (intervalMs > 0) {
-                // 按 50ms 分片睡：间隔由界面输入，可能是好几秒，整段 Sleep 下来
-                // 用户点「停止自动发送」要等满一个间隔才收手。这里响应的是本模块
-                // 自己的 g_bStopAutoSend（本函数跑在 detach 线程上，不受
-                // ManagedThread 的停止请求管辖）。
-                for (DWORD slept = 0; slept < intervalMs && !g_bStopAutoSend; slept += 50) {
+                // 按 50ms 分片可取消睡眠：既能及时响应「停止自动发送」，也能在退出时响应 RequestStopAll。
+                for (DWORD slept = 0;
+                     slept < intervalMs && !g_bStopAutoSend && !ManagedThread::StopRequested();
+                     slept += 50) {
                     const DWORD step = (intervalMs - slept < 50) ? (intervalMs - slept) : 50;
-                    Sleep(step);
+                    if (!ManagedThread::SleepCancellable(step)) {
+                        break;
+                    }
                 }
             }
         }

@@ -159,14 +159,6 @@ struct DecomposeTaskData {
 DWORD WINAPI DecomposeThreadProc(LPVOID lpParam) {
     DecomposeTaskData* taskData = static_cast<DecomposeTaskData*>(lpParam);
 
-    // 立即启用阻止发送功能，阻止 1185792 和 1185809 的发送。
-    // 用 RAII 收尾：分解过程中任何提前 return 或异常都要把全局标志放掉，
-    // 否则整个进程后续所有发包都会被静默拦掉。
-    struct BlockOpcodeSendGuard {
-        BlockOpcodeSendGuard() { g_blockOpcodeSend = true; }
-        ~BlockOpcodeSendGuard() { g_blockOpcodeSend = false; }
-    } blockOpcodeSendGuard;
-
     // 解析索引数组（例如 "62_61" -> ["62", "61"]）
     std::vector<std::string> indexList;
     std::string current;
@@ -189,54 +181,63 @@ DWORD WINAPI DecomposeThreadProc(LPVOID lpParam) {
 
     BOOL allSuccess = TRUE;
 
-    // 逐个分解每个灵玉
-    for (size_t i = 0; i < indexList.size(); i++) {
-        if (ManagedThread::StopRequested()) {
-            allSuccess = FALSE;
-            break;
-        }
-        const auto& indexStr = indexList[i];
+    // 仅在分解发包窗口内屏蔽 1185792/1185809；必须在 PostMessage(kDecomposeComplete) 之前析构，
+    // 否则前端回调立刻发出的 query_lingyu(1185809) 会被静默拦掉。
+    {
+        struct BlockOpcodeSendGuard {
+            BlockOpcodeSendGuard() { g_blockOpcodeSend = true; }
+            ~BlockOpcodeSendGuard() { g_blockOpcodeSend = false; }
+        } blockOpcodeSendGuard;
 
-        // 将字符串索引转换为整数
-        int indexValue = 0;
-        if (!TryParseInt32Decimal(indexStr, indexValue)) {
-            allSuccess = FALSE;
-            continue;
-        }
-
-        // 使用 PacketBuilder 构建分解封包
-        // Opcode: RESOLVE_SPIRIT_SEND, Params: symmIndex
-        auto packet = PacketBuilder()
-            .SetOpcode(Opcode::RESOLVE_SPIRIT_SEND)
-            .SetParams(static_cast<uint32_t>(indexValue))
-            .Build();
-
-        // 发送分解封包
-        BOOL result = SendPacketBytes(packet);
-
-        // 生成十六进制封包字符串并发送到UI
-        std::string hexPacket = HexToString(packet.data(), static_cast<DWORD>(packet.size())) + " ";
-
-        // 向UI线程发送十六进制封包信息
-        if (g_hWnd) {
-            HexPacketData* hexData = new HexPacketData();
-            hexData->len = hexPacket.length() + 1;
-            hexData->data = new char[hexData->len];
-            strcpy_s(hexData->data, hexData->len, hexPacket.c_str());
-
-            if (!PostMessage(g_hWnd, AppMessage::kDecomposeHexPacket, (WPARAM)hexData, 0)) {
-                delete[] hexData->data;
-                delete hexData;
+        // 逐个分解每个灵玉
+        for (size_t i = 0; i < indexList.size(); i++) {
+            if (ManagedThread::StopRequested()) {
+                allSuccess = FALSE;
+                break;
             }
-        }
+            const auto& indexStr = indexList[i];
 
-        // 延迟200ms再分解下一个，避免过快发送
-        if (i + 1 < indexList.size()) {
-            ManagedThread::SleepCancellable(200);
-        }
+            // 将字符串索引转换为整数
+            int indexValue = 0;
+            if (!TryParseInt32Decimal(indexStr, indexValue)) {
+                allSuccess = FALSE;
+                continue;
+            }
 
-        // 更新整体成功状态
-        allSuccess = allSuccess && result;
+            // 使用 PacketBuilder 构建分解封包
+            // Opcode: RESOLVE_SPIRIT_SEND, Params: symmIndex
+            auto packet = PacketBuilder()
+                .SetOpcode(Opcode::RESOLVE_SPIRIT_SEND)
+                .SetParams(static_cast<uint32_t>(indexValue))
+                .Build();
+
+            // 发送分解封包
+            BOOL result = SendPacketBytes(packet);
+
+            // 生成十六进制封包字符串并发送到UI
+            std::string hexPacket = HexToString(packet.data(), static_cast<DWORD>(packet.size())) + " ";
+
+            // 向UI线程发送十六进制封包信息
+            if (g_hWnd) {
+                HexPacketData* hexData = new HexPacketData();
+                hexData->len = hexPacket.length() + 1;
+                hexData->data = new char[hexData->len];
+                strcpy_s(hexData->data, hexData->len, hexPacket.c_str());
+
+                if (!PostMessage(g_hWnd, AppMessage::kDecomposeHexPacket, (WPARAM)hexData, 0)) {
+                    delete[] hexData->data;
+                    delete hexData;
+                }
+            }
+
+            // 延迟200ms再分解下一个，避免过快发送
+            if (i + 1 < indexList.size()) {
+                ManagedThread::SleepCancellable(200);
+            }
+
+            // 更新整体成功状态
+            allSuccess = allSuccess && result;
+        }
     }
 
     // 发送完成消息到UI线程

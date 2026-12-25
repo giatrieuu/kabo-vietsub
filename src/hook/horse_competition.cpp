@@ -1625,6 +1625,11 @@ void ProcessHorseCompetitionResponse(const GamePacket& packet) {
 }
 
 BOOL StartOneKeyHorseCompetitionPacket() {
+    if (g_userId.load() == 0 || GetLastGameSocket() == 0) {
+        NotifyHorseProgress(L"Vui lòng vào trò chơi trước rồi hãy bắt đầu", HorseProgressPhase::Failed);
+        return FALSE;
+    }
+
     auto& state = ActivityStateManager::Instance().GetHorseCompetitionState();
 
     bool alreadyRunning = false;
@@ -1743,7 +1748,14 @@ BOOL StartOneKeyHorseCompetitionPacket() {
 
     // 放弃条件命中后由循环开头统一收尾，避免在 lambda 里直接 return。
 
-    while (true) {        // 放弃条件检查放在循环开头：所有重试路径都是 `retryAndContinue(...); continue;`，
+    while (true) {        // 退出流程 RequestStopAll 时立刻停机，避免 SleepCancellable 返回 false 后在重试/等待循环里空转。
+        if (ManagedThread::StopRequested()) {
+            StopHorseCompetitionGame();
+            state.isRunning = false;
+            state.stopRequested = false;
+            return TRUE;
+        }
+        // 放弃条件检查放在循环开头：所有重试路径都是 `retryAndContinue(...); continue;`，
         // 统一在这里判断，比在每个调用点插 if 可靠。
         if (startGiveUpStreak >= kMaxStartGiveUpStreak) {
             state.isRunning = false;
@@ -1901,7 +1913,7 @@ BOOL StartOneKeyHorseCompetitionPacket() {
             if (state.isGaming) {
                 break;
             }
-            if (state.roomGone || state.stopRequested) {
+            if (state.roomGone || state.stopRequested || ManagedThread::StopRequested()) {
                 break;
             }
             // StartHorseCompetitionGame 拒绝起跑（拿不到服务器下发的坐骑属性）时
@@ -1917,7 +1929,9 @@ BOOL StartOneKeyHorseCompetitionPacket() {
             if (waitedMs >= kStartGiveUpMs) {
                 break;
             }
-            ManagedThread::SleepCancellable(100);
+            if (!ManagedThread::SleepCancellable(100)) {
+                break;
+            }
             waitedMs += 100;
             sinceReadyPing += 100;
             sinceNotify += 100;
@@ -1934,6 +1948,12 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         if (!state.isGaming) {
             const bool missedHorseInfo = state.raceAborted;
             state.awaitingStart = false;
+            if (ManagedThread::StopRequested()) {
+                StopHorseCompetitionGame();
+                state.isRunning = false;
+                state.stopRequested = false;
+                return TRUE;
+            }
             if (state.stopRequested) {
                 return stopAndReturn(L"Đua Thú Cưỡi đã dừng theo yêu cầu");
             }
@@ -2001,7 +2021,9 @@ BOOL StartOneKeyHorseCompetitionPacket() {
         bool stoppedByRoomGone = false;
         int roomGoneTicks = 0;
         while (!state.isFinished) {
-            ManagedThread::SleepCancellable(100);
+            if (!ManagedThread::SleepCancellable(100)) {
+                break;
+            }
             waitCount++;
 
             // 用户点了停止：必须能中断。这里最长可能等 40+120 秒，
@@ -2091,6 +2113,13 @@ BOOL StartOneKeyHorseCompetitionPacket() {
                                         HorseProgressPhase::Waiting);
                 }
             }
+        }
+
+        if (ManagedThread::StopRequested()) {
+            StopHorseCompetitionGame();
+            state.isRunning = false;
+            state.stopRequested = false;
+            return TRUE;
         }
 
         if (stoppedByUser) {

@@ -65,6 +65,7 @@
         * @param {HTMLElement} container - 容器元素
         */
         function renderBufList(bufArr, container) {
+        hideBufTooltip();
         container.innerHTML = '';
         if (!bufArr || bufArr.length === 0) {
         container.classList.remove('has-bufs');
@@ -318,6 +319,7 @@
         * 的空数组分支，避免结算 body 异常时旧数据留在面板上。
         */
         function clearBattleSide(prefix, defaultOptionText) {
+        hideBufTooltip();
         const sid = document.getElementById(prefix + '-spirit-id');
         if (sid) sid.textContent = '0';
         const hp = document.getElementById(prefix + '-hp');

@@ -83,6 +83,11 @@ bool ShuangTaiAutoBattle::Start(bool blockBattle) {
         UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc đang chạy");
         return false;
     }
+
+    if (GetLastGameSocket() == 0) {
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Chưa kết nối đến máy chủ trò chơi");
+        return false;
+    }
     
     // 检查妖怪背包数据
     const size_t monsterCount = SnapshotMonsterData().monsters.size();
@@ -122,11 +127,48 @@ bool ShuangTaiAutoBattle::Start(bool blockBattle) {
 
 void ShuangTaiAutoBattle::RequestStop() {
     std::lock_guard<std::mutex> lock(g_shuangTaiMutex);
-    if (!m_running) return;
-    
-    // 设置请求停止标志，等待当前轮次完成后再停止
+    if (!m_running) {
+        UIBridge::Instance().ExecuteJS(L"if(window.setShuangTaiRunning) { window.setShuangTaiRunning(false); }");
+        return;
+    }
+
+    const ShuangTaiState currentState = m_state.load();
+    const bool inActiveBattle =
+        currentState == ShuangTaiState::IN_BATTLE ||
+        currentState == ShuangTaiState::SWITCHING_PETS ||
+        currentState == ShuangTaiState::ATTACKING ||
+        currentState == ShuangTaiState::ENDING_BATTLE;
+    if (!inActiveBattle) {
+        // 还没真正进入战斗（初始化/跳层/入战/断线）：不会有 BATTLE_END 回包，
+        // 必须立刻停机并归还 g_blockBattle，否则 m_running 和屏蔽战斗会永久锁死。
+        ++g_shuangTaiGeneration;
+        m_stopRequested = false;
+        if (g_shuangTaiOwnsBattleBlock) g_blockBattle = false;
+        g_shuangTaiOwnsBattleBlock = false;
+        m_blockBattle = false;
+        UpdateState(ShuangTaiState::STOPPED);
+        m_running = false;
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đã dừng");
+        UIBridge::Instance().ExecuteJS(L"if(window.setShuangTaiRunning) { window.setShuangTaiRunning(false); }");
+        return;
+    }
+
+    // 战斗进行中：标记待停，等当前回合/战斗结束再收尾；若用户再次点击停止则强制停机兜底。
+    if (m_stopRequested.load()) {
+        ++g_shuangTaiGeneration;
+        m_stopRequested = false;
+        if (g_shuangTaiOwnsBattleBlock) g_blockBattle = false;
+        g_shuangTaiOwnsBattleBlock = false;
+        m_blockBattle = false;
+        UpdateState(ShuangTaiState::STOPPED);
+        m_running = false;
+        UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đã dừng cưỡng bức");
+        UIBridge::Instance().ExecuteJS(L"if(window.setShuangTaiRunning) { window.setShuangTaiRunning(false); }");
+        return;
+    }
+
     m_stopRequested = true;
-    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Sẽ dừng sau khi xong lượt này...");
+    UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Sẽ dừng sau khi xong lượt này (bấm Dừng lần nữa để dừng ngay)...");
 }
 
 bool ShuangTaiAutoBattle::InitializePetData() {
@@ -486,6 +528,7 @@ void ShuangTaiAutoBattle::OnBattleEndResponse(const GamePacket& packet) {
         m_running = false;
         UIBridge::Instance().UpdateHelperText(L"Luyện cấp Song Đài Cốc: Đã xong " + 
             std::to_wstring(m_totalRounds) + L" lượt, đã dừng");
+        UIBridge::Instance().ExecuteJS(L"if(window.setShuangTaiRunning) { window.setShuangTaiRunning(false); }");
         return;
     }
     
@@ -528,11 +571,13 @@ BOOL QueryShuangTaiMonsters() {
     UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Đang tra cứu dữ liệu Yêu quái...");
     
     // 每次都重新查询，确保获取最新的妖怪背包数据
-    // 设置标志，等待响应后更新UI
     g_shuangtaiWaitingForMonsterData = true;
     
-    // 发送查询妖怪背包封包
-    SendQueryMonsterPacket();
+    if (!SendQueryMonsterPacket()) {
+        g_shuangtaiWaitingForMonsterData = false;
+        UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Tra cứu thất bại, vui lòng vào trò chơi trước");
+        return FALSE;
+    }
     
     return TRUE;
 }
@@ -540,8 +585,17 @@ BOOL QueryShuangTaiMonsters() {
 void UpdateShuangTaiUIFromMonsterData() {
     // 检查妖怪数量
     const MonsterData snapshot = SnapshotMonsterData();
-    size_t petCount = snapshot.monsters.size();
+    const size_t petCount = snapshot.monsters.size();
+    const bool isRunning = g_shuangtaiAuto.IsRunning();
     if (petCount < 2) {
+        std::wstring jsScript = L"if(window.updateShuangTaiUI) { window.updateShuangTaiUI('";
+        jsScript += UIBridge::EscapeJsonString(L"Cần ít nhất 2 Yêu quái");
+        jsScript += L"', '";
+        jsScript += UIBridge::EscapeJsonString(L"Không khả dụng");
+        jsScript += L"', " + std::to_wstring(petCount) + L", false, " + (isRunning ? L"true" : L"false") + L"); }";
+        if (g_hWnd) {
+            UIBridge::Instance().ExecuteJS(jsScript);
+        }
         UIBridge::Instance().UpdateHelperText(L"Song Đài Cốc: Cần ít nhất 2 Yêu quái, hiện chỉ có " + std::to_wstring(petCount) + L" con");
         return;
     }
@@ -551,18 +605,23 @@ void UpdateShuangTaiUIFromMonsterData() {
     std::wstring petName = mainPet.name;
     
     // 获取最高威力技能名称
-    uint32_t bestSkillId = GetHighestPowerSkillId(mainPet.id);
-    std::wstring skillName = L"Kỹ năng không rõ";
+    const uint32_t bestSkillId = GetHighestPowerSkillId(mainPet.id);
+    std::wstring skillName = L"Không có kỹ năng tấn công";
     for (const auto& skill : mainPet.skills) {
         if (static_cast<uint32_t>(skill.id) == bestSkillId) {
             skillName = skill.name;
             break;
         }
     }
+    const bool canStart = (bestSkillId != 0);
     
-    // 更新UI
+    // 封包/配置字符串拼进 JS 前必须经 EscapeJsonString 转义，避免引号/反斜杠破坏脚本。
     std::wstring jsScript = L"if(window.updateShuangTaiUI) { window.updateShuangTaiUI('" 
-        + petName + L"', '" + skillName + L"', " + std::to_wstring(petCount) + L", true); }";
+        + UIBridge::EscapeJsonString(petName) + L"', '"
+        + UIBridge::EscapeJsonString(skillName) + L"', "
+        + std::to_wstring(petCount) + L", "
+        + (canStart ? L"true" : L"false") + L", "
+        + (isRunning ? L"true" : L"false") + L"); }";
     
     if (g_hWnd) {
         UIBridge::Instance().ExecuteJS(jsScript);

@@ -680,10 +680,11 @@ static void CancelTaskZoneWaits() {
 }
 
 void UpdateTaskZoneUi(const std::wstring& text, bool running) {
+    const bool effectiveRunning = running && g_taskZoneRunning.load();
     UIBridge::Instance().UpdateHelperText(text);
     std::wstring script = L"if(window.updateTaskZoneStatus) { window.updateTaskZoneStatus('" +
                           UIBridge::EscapeJsonString(text) + L"', " +
-                          (running ? L"true" : L"false") + L"); }";
+                          (effectiveRunning ? L"true" : L"false") + L"); }";
     UIBridge::Instance().ExecuteJS(script);
 }
 
@@ -704,6 +705,16 @@ BOOL QueryTaskZoneUserTaskListProgress(uint32_t taskId) {
         g_taskZoneProgressTaskId.store(0);
         return FALSE;
     }
+
+    // ResponseWaiter 在收包线程唤醒，业务解析跑在分发线程；等 userTaskListLoaded 落值后再返回，
+    // 防止主线多章节串行查询立刻改写 g_taskZoneProgressTaskId 或八卦读取到空缓存。
+    (void)WaitForCondition(
+        []() {
+            std::lock_guard<std::mutex> lock(g_eightTrigramsProgress.mutex);
+            return g_eightTrigramsProgress.userTaskListLoaded;
+        },
+        1000,
+        20);
     return TRUE;
 }
 
@@ -993,7 +1004,9 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
     bool flowCompleted = false;
     bool flowFailed = false;
 
-    while (g_taskZoneRunning.load() && !ManagedThread::StopRequested()) {
+    while (g_taskZoneRunning.load() &&
+           g_taskZoneSession.load() == sessionId &&
+           !ManagedThread::StopRequested()) {
         const size_t stepCount = sizeof(EIGHT_TRIGRAMS_STEPS) / sizeof(EIGHT_TRIGRAMS_STEPS[0]);
         size_t startIndex = 0;
         uint32_t currentSceneId = 0;
@@ -1239,6 +1252,10 @@ static DWORD WINAPI EightTrigramsTaskThreadProc(LPVOID lpParam) {
         }
     }
 
+    // 会话号先校验再清运行标记：快速「停止 → 重新开始」时旧线程绝不能踩掉新会话的状态。
+    if (g_taskZoneSession.load() != sessionId) {
+        return 0;
+    }
     const bool stillRunning = g_taskZoneRunning.exchange(false);
     g_taskZoneMapEntered = false;
     if (flowCompleted) {

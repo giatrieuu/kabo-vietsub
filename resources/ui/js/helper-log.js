@@ -141,13 +141,15 @@
             // 同时添加到辅助日志
             window.addHelperLog(text);
             if (text === 'Nhảy tầng hoàn tất' && dungeonJumpState === 'requested') {
-                // 完成日志先于原生恢复现场；仍应等停止回执再允许下一次启动。
-                updateDungeonStatus('Nhảy tầng hoàn tất. Vui lòng bấm Dừng và đợi khôi phục trước khi nhảy tiếp.', 'success');
+                // 完成日志先于原生恢复现场；原生会在清理后推送 completed 阶段自动解锁，这里仅更新提示。
+                updateDungeonStatus('Nhảy tầng hoàn tất, đang khôi phục Yêu quái...', 'success');
             } else if (text === 'Hệ thống Tinh Phách: Xác minh thông tin người chơi thất bại' && spiritVerification) {
+                if (typeof clearSpiritRequestTimer === 'function') clearSpiritRequestTimer();
                 spiritVerification = null;
                 updateSpiritGiftButton();
                 updateSpiritStatus(text, 'error');
             } else if (text === 'Hệ thống Tinh Phách: Gửi Tinh Phách thất bại' && spiritSending) {
+                if (typeof clearSpiritRequestTimer === 'function') clearSpiritRequestTimer();
                 spiritSending = false;
                 updateSpiritGiftButton();
                 updateSpiritStatus(text, 'error');

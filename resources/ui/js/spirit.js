@@ -13,15 +13,36 @@
         let spiritVerification = null;
         let spiritPendingGift = null;
         let spiritSending = false;
+        let spiritRequestTimer = null;
+        const SPIRIT_REQUEST_TIMEOUT_MS = 15000;
+
+        function clearSpiritRequestTimer() {
+            if (spiritRequestTimer) {
+                clearTimeout(spiritRequestTimer);
+                spiritRequestTimer = null;
+            }
+        }
+
+        function armSpiritRequestTimeout(timeoutMessage) {
+            clearSpiritRequestTimer();
+            spiritRequestTimer = setTimeout(function() {
+                spiritRequestTimer = null;
+                if (!spiritVerification && !spiritSending) return;
+                spiritVerification = null;
+                spiritSending = false;
+                updateSpiritGiftButton();
+                updateSpiritStatus(timeoutMessage, 'error');
+            }, SPIRIT_REQUEST_TIMEOUT_MS);
+        }
 
         function updateSpiritGiftButton() {
-            document.getElementById('spirit-gift-btn').disabled = Boolean(spiritVerification || spiritPendingGift || spiritSending);
+            const btn = document.getElementById('spirit-gift-btn');
+            if (btn) btn.disabled = Boolean(spiritVerification || spiritPendingGift || spiritSending);
         }
 
         function getSpiritRecipientId() {
             const value = document.getElementById('spirit-friend-id').value.trim();
-            // 原生使用 Windows 的 _wtol（有符号 32 位）。
-            const MAX_PLAYER_ID = 2147483647;
+            const MAX_PLAYER_ID = 4294967295;
             const id = Number(value);
             return /^\d+$/.test(value) && id > 0 && id <= MAX_PLAYER_ID ? id : 0;
         }
@@ -128,6 +149,12 @@
         }
 
         function refreshSpiritPanel() {
+            clearSpiritRequestTimer();
+            if (spiritVerification || spiritSending) {
+                spiritVerification = null;
+                spiritSending = false;
+                updateSpiritGiftButton();
+            }
             updateSpiritStatus('Đang làm mới dữ liệu Tinh Phách...', 'info');
             requestSpiritOpenUi();
             setTimeout(function() {
@@ -213,10 +240,12 @@
             // 原生确认仅返回姓名，不能同时等待两个未关联的验证请求。
             spiritVerification = { friendId, eggId: selected.eggId, spiritName: getSpiritDisplayName(selected) };
             updateSpiritGiftButton();
+            armSpiritRequestTimeout('Xác minh người chơi quá thời gian chờ, vui lòng thử lại');
             updateSpiritStatus('Đang xác minh thông tin người chơi…', 'info');
             try {
                 window.chrome.webview.postMessage({ type: 'spiritCollect', action: 'verifyPlayer', friendId });
             } catch (error) {
+                clearSpiritRequestTimer();
                 spiritVerification = null;
                 updateSpiritGiftButton();
                 updateSpiritStatus('Không thể gửi yêu cầu xác minh người chơi', 'error');
@@ -265,7 +294,9 @@
             const cancelBtn = document.getElementById('spirit-confirm-cancel');
             spiritPendingGift = gift;
             updateSpiritGiftButton();
-            window.chrome.webview.postMessage({ type: 'spirit-confirm-dialog-show' });
+            if (window.chrome && window.chrome.webview && window.chrome.webview.postMessage) {
+                window.chrome.webview.postMessage({ type: 'spirit-confirm-dialog-show' });
+            }
             messageEl.textContent = 'Bạn có chắc muốn tặng [' + gift.spiritName + '] cho [' + playerName + '] (ID Kabo ' + gift.friendId + ') không?';
 
             cancelBtn.onclick = function() {
@@ -288,10 +319,12 @@
                 }
                 spiritSending = true;
                 hideSpiritConfirmDialog();
+                armSpiritRequestTimeout('Tặng Tinh Phách quá thời gian chờ phản hồi, vui lòng làm mới kiểm tra');
                 try {
                     window.chrome.webview.postMessage({ type: 'spiritCollect', action: 'sendSpirit', friendId: gift.friendId, eggId: gift.eggId });
                     updateSpiritStatus('Đang gửi Tinh Phách…', 'info');
                 } catch (error) {
+                    clearSpiritRequestTimer();
                     spiritSending = false;
                     updateSpiritGiftButton();
                     updateSpiritStatus('Không thể gửi yêu cầu tặng Tinh Phách', 'error');
@@ -320,6 +353,7 @@
                 case 'confirm': {
                     const gift = spiritVerification;
                     if (!gift) break;
+                    clearSpiritRequestTimer();
                     spiritVerification = null;
                     updateSpiritGiftButton();
                     if (!isSpiritGiftCurrent(gift) || typeof data.playerName !== 'string' || !data.playerName.trim()) {
@@ -331,6 +365,7 @@
                 }
                 case 'alert':
                     if (!spiritVerification && !spiritSending) break;
+                    clearSpiritRequestTimer();
                     spiritVerification = null;
                     spiritSending = false;
                     updateSpiritGiftButton();
@@ -369,11 +404,15 @@
                     break;
                 case 'sendSuccess':
                     if (!spiritSending) break;
+                    clearSpiritRequestTimer();
                     spiritSending = false;
                     updateSpiritGiftButton();
                     updateSpiritStatus(data.message || 'Tặng Tinh Phách thành công!', 'success');
-                    // 重新获取精魄列表
-                    setTimeout(() => getSpiritList(), 500);
+                    // 赠送成功后同步刷新每日/每周剩余次数与精魄列表（不覆盖成功提示）
+                    setTimeout(() => {
+                        requestSpiritOpenUi();
+                        setTimeout(() => requestSpiritList(), 120);
+                    }, 500);
                     break;
             }
         };

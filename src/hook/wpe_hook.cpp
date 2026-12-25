@@ -840,11 +840,14 @@ int WINAPI HookedSend(SOCKET s, const char* buf, int len, int flags) {
 
                     AppendPacketAndShow(packet);
                 }
-                // 单次副作用请求以替换包长度判断；成功后映射回调用者的原长度。
-                // 未完成的正数短写不能碰巧等于原长度而被误判为成功。
-                if (g_sendPacketAbortOnPartial) {
-                    if (result == sendLength) return len;
-                    if (result != SOCKET_ERROR) return 0;
+                // 替换包长度可能与原包不同：只要替换包完整发出，必须返回调用者的原长度 len，
+                // 否则 Winsock 调用方会把短于 len 的返回值当成部分写入继续重发旧数据尾部，
+                // 或把长于 len 的返回值当成越界写入。
+                if (result == sendLength) {
+                    return len;
+                }
+                if (result != SOCKET_ERROR) {
+                    return 0;
                 }
                 return result;
             }

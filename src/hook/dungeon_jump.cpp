@@ -158,24 +158,47 @@ int FindFirstSpiritId(const std::vector<MonsterItem>& monsters) {
     return 0;
 }
 
+static void PushDungeonJumpUiStatus(const std::wstring& text, const wchar_t* phase) {
+    UIBridge::Instance().ExecuteJS(
+        L"if(window.updateDungeonJumpStatus) { window.updateDungeonJumpStatus('" +
+        UIBridge::EscapeJsonString(text) + L"', '" + phase + L"'); }");
+}
+
 // 副本跳层异步线程
-static void DungeonJumpThreadProc(int targetLayer) {
+static void DungeonJumpThreadProc(int targetLayer, std::wstring& finalStatus, const wchar_t*& finalPhase) {
     const auto cancelled = [] {
         return !g_dungeonJumpState.isRunning.load() || ManagedThread::StopRequested();
+    };
+    const auto failWith = [&](const wchar_t* msg) {
+        finalStatus = msg;
+        finalPhase = L"failed";
+        UIBridge::Instance().UpdateHelperText(msg);
     };
     
     // 跳层开始
     UIBridge::Instance().UpdateHelperText(L"Bắt đầu nhảy tầng");
     
     // 查询妖怪背包
-    if (cancelled() || !SendQueryMonsterPacket()) return;
+    if (cancelled()) { finalStatus = L"Nhảy tầng phó bản: Đã dừng"; finalPhase = L"stopped"; return; }
+    if (!SendQueryMonsterPacket()) { failWith(L"Nhảy tầng phó bản: Tra cứu Túi Yêu Quái thất bại (vui lòng vào game trước)"); return; }
     for (int i = 0; i < 30 && !g_dungeonJumpState.monsterDataReceived.load(); ++i) {
-        if (cancelled() || !ManagedThread::SleepCancellable(100)) return;
+        if (cancelled() || !ManagedThread::SleepCancellable(100)) {
+            finalStatus = L"Nhảy tầng phó bản: Đã dừng";
+            finalPhase = L"stopped";
+            return;
+        }
     }
-    if (cancelled() || !g_dungeonJumpState.monsterDataReceived.load()) return;
+    if (cancelled()) { finalStatus = L"Nhảy tầng phó bản: Đã dừng"; finalPhase = L"stopped"; return; }
+    if (!g_dungeonJumpState.monsterDataReceived.load()) {
+        failWith(L"Nhảy tầng phó bản: Đọc Túi Yêu Quái quá thời gian");
+        return;
+    }
 
     const MonsterData monsterData = SnapshotMonsterData();
-    if (monsterData.monsters.empty()) return;
+    if (monsterData.monsters.empty()) {
+        failWith(L"Nhảy tầng phó bản: Túi Yêu Quái trống");
+        return;
+    }
 
     const auto highLevelMonsters = FilterHighLevelMonsters(monsterData.monsters);
     const int originalFirstSpiritId = FindFirstSpiritId(monsterData.monsters);
@@ -194,6 +217,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 1. 发送跳层封包，等待返回 1317252
     if (!SendDungeonJumpLayerPacket(targetLayer)) {
+        failWith(L"Nhảy tầng phó bản: Gửi yêu cầu nhảy tầng thất bại");
         goto CLEANUP;
     }
     
@@ -201,6 +225,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 2. 进入地图，等待返回 1315395 (使用项目中已有的 Opcode::ENTER_SCENE_BACK)
     if (!SendEnterScenePacket(DungeonJump::DUNGEON_MAP_ID, Opcode::ENTER_SCENE_BACK, 5000)) {
+        failWith(L"Nhảy tầng phó bản: Vào bản đồ phó bản thất bại");
         goto CLEANUP;
     }
     
@@ -208,6 +233,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 3. 查询副本信息，等待返回 1315086
     if (!SendQueryDungeonInfoPacket()) {
+        failWith(L"Nhảy tầng phó bản: Tra cứu thông tin phó bản thất bại");
         goto CLEANUP;
     }
     
@@ -215,6 +241,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 4. 准备战斗，等待返回 1315854
     if (!SendPrepareBattlePacket()) {
+        failWith(L"Nhảy tầng phó bản: Chuẩn bị phó bản thất bại");
         goto CLEANUP;
     }
     
@@ -222,6 +249,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 5. 活动操作900，等待返回 ACTIVITY_QINGYANG_BACK
     if (!SendDungeonActivityPacket(DungeonJump::ACTIVITY_ID_900, 1, DungeonJump::DUNGEON_MAP_ID)) {
+        failWith(L"Nhảy tầng phó bản: Thao tác phó bản (900) thất bại");
         goto CLEANUP;
     }
     
@@ -229,6 +257,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 6. 活动操作902，等待返回 ACTIVITY_QINGYANG_BACK
     if (!SendDungeonActivityPacket(DungeonJump::ACTIVITY_ID_902, 1, DungeonJump::DUNGEON_MAP_ID)) {
+        failWith(L"Nhảy tầng phó bản: Thao tác phó bản (902) thất bại");
         goto CLEANUP;
     }
     
@@ -236,6 +265,7 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 7. 活动操作325，等待返回 ACTIVITY_QINGYANG_BACK
     if (!SendDungeonActivityPacket(DungeonJump::ACTIVITY_ID_325, 4, DungeonJump::DUNGEON_MAP_ID)) {
+        failWith(L"Nhảy tầng phó bản: Thao tác phó bản (325) thất bại");
         goto CLEANUP;
     }
     
@@ -243,14 +273,23 @@ static void DungeonJumpThreadProc(int targetLayer) {
     
     // 8. 完成跳层，等待返回 1315843
     if (!SendCompleteJumpPacket()) {
+        failWith(L"Nhảy tầng phó bản: Hoàn tất nhảy tầng thất bại");
         goto CLEANUP;
     }
     
     // 跳层完成
-    if (!cancelled()) UIBridge::Instance().UpdateHelperText(L"Nhảy tầng hoàn tất");
+    if (!cancelled()) {
+        UIBridge::Instance().UpdateHelperText(L"Nhảy tầng hoàn tất");
+        finalStatus = L"Nhảy tầng hoàn tất (đã khôi phục Yêu quái)";
+        finalPhase = L"completed";
+    }
     
-    // 清理和恢复流程（无提示）
+    // 清理和恢复流程（不受停止标志影响）
 CLEANUP:
+    if (finalPhase == nullptr) {
+        finalStatus = L"Nhảy tầng phó bản: Đã dừng";
+        finalPhase = L"stopped";
+    }
     // 恢复只针对本次确实记录为已存入的妖怪，不受停止标志影响。
     for (const int id : storedMonsterIds) {
         if (SendGetSpiritFromStorePacket(id)) ManagedThread::SleepCancellable(200);
@@ -269,15 +308,25 @@ BOOL StartOneKeyDungeonJumpPacket(int targetLayer) {
     g_dungeonJumpState.threadFinished = false;
 
     if (!ManagedThread::Start(L"dungeon_jump", [targetLayer]() {
-            struct FinishGuard {
-                ~FinishGuard() {
-                    std::lock_guard<std::mutex> finishLock(g_dungeonJumpMutex);
-                    g_dungeonJumpState.isRunning = false;
-                    g_dungeonJumpState.threadFinished = true;
-                    g_dungeonJumpFinished.notify_all();
-                }
-            } finishGuard;
-            DungeonJumpThreadProc(targetLayer);
+            std::wstring finalStatus;
+            const wchar_t* finalPhase = nullptr;
+            {
+                struct FinishGuard {
+                    ~FinishGuard() {
+                        std::lock_guard<std::mutex> finishLock(g_dungeonJumpMutex);
+                        g_dungeonJumpState.isRunning = false;
+                        g_dungeonJumpState.threadFinished = true;
+                        g_dungeonJumpFinished.notify_all();
+                    }
+                } finishGuard;
+                DungeonJumpThreadProc(targetLayer, finalStatus, finalPhase);
+            }
+            // 在恢复现场与释放运行锁之后再推送显式结束阶段，避免前端输入框/按钮永久锁死。
+            if (!ManagedThread::StopRequested()) {
+                PushDungeonJumpUiStatus(
+                    finalStatus.empty() ? L"Nhảy tầng phó bản: Đã dừng" : finalStatus,
+                    finalPhase != nullptr ? finalPhase : L"stopped");
+            }
         })) {
         g_dungeonJumpState.isRunning = false;
         g_dungeonJumpState.threadFinished = true;

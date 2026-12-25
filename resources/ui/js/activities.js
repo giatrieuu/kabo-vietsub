@@ -41,16 +41,16 @@
             }
             if (trialBtn) {
                 trialBtn.disabled = isRunning;
-                trialBtn.textContent = isRunning ? 'Đang chạy...' : 'Thí luyện nhanh';
+                trialBtn.textContent = isRunning ? 'Đang chạy...' : 'Chạy thí luyện';
             }
             if (danceBtn) {
                 danceBtn.disabled = isRunning;
-                danceBtn.textContent = isRunning ? 'Đang chạy...' : 'Khiêu vũ nhanh';
+                danceBtn.textContent = isRunning ? 'Đang chạy...' : 'Nhảy nhanh';
             }
             var activityBtn = document.getElementById('complete-activity-tasks');
             if (activityBtn) {
                 activityBtn.disabled = isRunning;
-                activityBtn.textContent = isRunning ? 'Đang chạy...' : 'Hoạt động nhanh';
+                activityBtn.textContent = isRunning ? 'Đang chạy...' : 'Làm hoạt động';
             }
         }
 
@@ -204,58 +204,64 @@
             }
         };
 
+        // 双台谷刷级 - 状态管理与启停
+        window.shuangTaiRunning = false;
+        window.shuangTaiCanStart = false;
+
+        window.setShuangTaiRunning = function(running) {
+            window.shuangTaiRunning = !!running;
+            var startBtn = document.getElementById('start-shuangtai');
+            var stopBtn = document.getElementById('stop-shuangtai');
+            if (startBtn) startBtn.disabled = window.shuangTaiRunning || !window.shuangTaiCanStart;
+            if (stopBtn) stopBtn.disabled = !window.shuangTaiRunning;
+        };
+
         // 双台谷刷级 - 一键启动
         window.startShuangTai = function() {
+            if (window.shuangTaiRunning) return;
             var blockBattleCb = document.getElementById('shuangtai-block-battle');
             var blockBattle = blockBattleCb ? blockBattleCb.checked : false;
             if (window.chrome && window.chrome.webview) {
-                window.chrome.webview.postMessage(JSON.stringify({
-                    type: 'start_shuangtai',
-                    blockBattle: blockBattle
-                }));
-                // 更新按钮状态
-                var startBtn = document.getElementById('start-shuangtai');
-                var stopBtn = document.getElementById('stop-shuangtai');
-                if (startBtn) startBtn.disabled = true;
-                if (stopBtn) stopBtn.disabled = false;
+                window.setShuangTaiRunning(true);
+                try {
+                    window.chrome.webview.postMessage(JSON.stringify({
+                        type: 'start_shuangtai',
+                        blockBattle: blockBattle
+                    }));
+                } catch (e) {
+                    window.setShuangTaiRunning(false);
+                }
             }
         };
 
-        // 双台谷刷级 - 停止
+        // 双台谷刷级 - 停止（按钮复位由 C++ 真正停机后调用 setShuangTaiRunning(false) 控制）
         window.stopShuangTai = function() {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(JSON.stringify({
                     type: 'stop_shuangtai'
                 }));
-                // 更新按钮状态
-                var startBtn = document.getElementById('start-shuangtai');
-                var stopBtn = document.getElementById('stop-shuangtai');
-                if (startBtn) startBtn.disabled = false;
-                if (stopBtn) stopBtn.disabled = true;
             }
         };
 
-        // 双台谷刷级 - 更新妖怪和技能下拉框
-        window.updateShuangTaiUI = function(petName, skillName, petCount, canStart) {
+        // 双台谷刷级 - 更新妖怪和技能显示（只读展示自动识别的队尾主宠与最高威力技能）
+        window.updateShuangTaiUI = function(petName, skillName, petCount, canStart, isRunning) {
             var petSelect = document.getElementById('shuangtai-pet');
             var skillSelect = document.getElementById('shuangtai-skill');
-            var startBtn = document.getElementById('start-shuangtai');
-            var stopBtn = document.getElementById('stop-shuangtai');
+
+            window.shuangTaiCanStart = !!canStart;
+            if (typeof isRunning === 'boolean') {
+                window.shuangTaiRunning = isRunning;
+            }
 
             if (petSelect) {
                 petSelect.innerHTML = '<option value="">' + escapeHtml(petName == null ? '' : petName) + '</option>';
-                petSelect.disabled = false;
+                petSelect.disabled = true;
             }
             if (skillSelect) {
                 skillSelect.innerHTML = '<option value="">' + escapeHtml(skillName == null ? '' : skillName) + '</option>';
-                skillSelect.disabled = false;
+                skillSelect.disabled = true;
             }
-            if (startBtn) {
-                startBtn.disabled = !canStart;
-            }
-            if (stopBtn) {
-                stopBtn.disabled = true;  // 初始状态停止按钮禁用
-            }
+            window.setShuangTaiRunning(window.shuangTaiRunning);
         };
 
         // 主线任务清单由 native 侧从 taskinfo/taskprop 配方推送（PushStoryTaskDefinitionToUi）。
@@ -511,6 +517,7 @@
             for (var j = 0; j < finished.length; j++) {
                 var key = String(finished[j]);
                 state.completedMap[key] = true;
+                delete state.acceptedMap[key];
                 delete state.selectedMap[key];
             }
             renderHuangchengWeijiTasks();
@@ -747,7 +754,8 @@
         window.startHeavenFurui = function() {
             if (window.heavenFuruiRunning) return;
 
-            var maxBoxes = parseInt(document.getElementById('heaven-furui-max').value) || 30;
+            var parsedMax = parseInt(document.getElementById('heaven-furui-max').value, 10);
+            var maxBoxes = Number.isNaN(parsedMax) ? 30 : parsedMax;
             if (maxBoxes < 1) maxBoxes = 1;
             if (maxBoxes > 30) maxBoxes = 30;
             document.getElementById('heaven-furui-max').value = maxBoxes;
@@ -847,7 +855,7 @@
             if (window.isDailyTaskRunning) return;
 
             if (!document.getElementById('daily-dance').checked) {
-                window.updateDailyTaskStatus('Vui lòng tích chọn Tự động khiêu vũ', false);
+                window.updateDailyTaskStatus('Vui lòng tích chọn Tự nhảy', false);
                 return;
             }
 

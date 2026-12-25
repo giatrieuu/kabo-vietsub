@@ -358,7 +358,8 @@ static BOOL RunDanceRound() {
     SendDanceSubmitScorePacket(SnapshotDanceState().serverScore);
     if (!ManagedThread::SleepCancellable(500)) return FALSE;
 
-    UIBridge::Instance().ExecuteJS(L"if(window.onDanceComplete) window.onDanceComplete();");
+    // 不在单轮结束时调 window.onDanceComplete()：SendDanceContestPacket 连续跑 3 轮，
+    // 第 1 轮就解锁全部日常按钮会让用户误点触发竞态，收尾统一由外层 RunDailyTasks 解锁。
     return TRUE;
 }
 

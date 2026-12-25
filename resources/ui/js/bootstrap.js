@@ -4,12 +4,17 @@
             var titleBar = document.querySelector('.title-bar');
             if (titleBar) {
                 titleBar.addEventListener('mousedown', function(e) {
+                    if (e.button !== 0) {
+                        return; // 仅响应左键拖拽，避免右键/中键触发窗口拖拽
+                    }
                     // 检查是否点击在控制按钮上
                     if (e.target.closest('.title-bar-button')) {
                         return; // 不处理控制按钮区域的拖拽
                     }
                     // 发送拖拽消息
-                    window.chrome.webview.postMessage({ type: 'window-drag' });
+                    if (window.chrome && window.chrome.webview) {
+                        window.chrome.webview.postMessage({ type: 'window-drag' });
+                    }
                 });
             }
 
@@ -17,14 +22,18 @@
             var btnMinimize = document.getElementById('btn-minimize');
             if (btnMinimize) {
                 btnMinimize.addEventListener('click', function() {
-                    window.chrome.webview.postMessage({ type: 'window-minimize' });
+                    if (window.chrome && window.chrome.webview) {
+                        window.chrome.webview.postMessage({ type: 'window-minimize' });
+                    }
                 });
             }
 
             var btnClose = document.getElementById('btn-close');
             if (btnClose) {
                 btnClose.addEventListener('click', function() {
-                    window.chrome.webview.postMessage({ type: 'window-close' });
+                    if (window.chrome && window.chrome.webview) {
+                        window.chrome.webview.postMessage({ type: 'window-close' });
+                    }
                 });
             }
 

@@ -404,7 +404,7 @@ static bool SwitchStoryScene(unsigned long long sessionId, uint32_t sceneId) {
     g_storyTaskMapEntered = false;
     if (!SendEnterScenePacket(static_cast<int>(sceneId)) ||
         !WaitForStoryMapEnter(sessionId, 8000)) {
-        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Chuyển bản đồ thất bại " + mapName, false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Chuyển bản đồ thất bại " + mapName, true);
         return false;
     }
     g_storyTaskCurrentScene.store(sceneId);
@@ -511,7 +511,7 @@ static bool ShootStoryAlertTarget(unsigned long long sessionId,
     const uint32_t magic = ResolveStoryMagic(sessionId, node.shootSpecial);
     if (magic == 0) {
         UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không lấy được phép thuật, bỏ qua nút bắn " + std::to_wstring(node.dialogId),
-                         false);
+                         true);
         return false;
     }
     UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Thi triển phép " + std::to_wstring(magic) + L" tại " +
@@ -612,7 +612,7 @@ static bool FollowStoryAlertNpc(unsigned long long sessionId,
     }
     UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý " + std::to_wstring(node.alertNpc), true);
     if (!SendTaskZoneClickPacket(node.alertNpc, false)) {
-        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý thất bại", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp đối tượng gợi ý thất bại", true);
         return false;
     }
     return true;
@@ -693,7 +693,7 @@ static void SendStoryBattleUserOpPacket() {
     }
 
     if (skillId == 0) {
-        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không lấy được kỹ năng khả dụng trong trận, chờ lượt sau thử lại", false);
+        UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không lấy được kỹ năng khả dụng trong trận, chờ lượt sau thử lại", true);
         return;
     }
 
@@ -1140,7 +1140,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
         g_storyTaskMapEntered = false;
         if (!SendEnterScenePacket(static_cast<int>(subtask.scene)) ||
             !WaitForStoryMapEnter(sessionId, 8000)) {
-            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vào bản đồ thất bại " + mapName, false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Vào bản đồ thất bại " + mapName, true);
             return false;
         }
         g_storyTaskCurrentScene.store(subtask.scene);
@@ -1175,7 +1175,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
             }
             const uint32_t npcId = entryCandidates[i];
             if (!SendTaskZoneClickPacket(npcId, false)) {
-                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp NPC đầu vào thất bại", false);
+                UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhấp NPC đầu vào thất bại", true);
                 return false;
             }
             clickedNpc = npcId;
@@ -1200,7 +1200,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
                 }
                 UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhận nhiệm vụ con " + std::to_wstring(acceptId), true);
                 if (!SendStoryAcceptTaskPacket(acceptId)) {
-                    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Gửi gói nhận nhiệm vụ thất bại", false);
+                    UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Gửi gói nhận nhiệm vụ thất bại", true);
                     return false;
                 }
                 ManagedThread::SleepCancellable(EIGHT_TRIGRAMS_RESULT_DELAY_MS);
@@ -1226,7 +1226,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
                            true);
         }
         if (clickedNpc == 0) {
-            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không có đối tượng đầu vào để thử", false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Không có đối tượng đầu vào để thử", true);
         }
     }
 
@@ -1255,7 +1255,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
         const bool battleRunning =
             g_storyBattleActive.load() && elapsedMs < subtaskTimeoutMs * 3;
         if (elapsedMs >= subtaskTimeoutMs && !battleRunning) {
-            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhiệm vụ con hết thời gian chờ " + std::to_wstring(subtask.subtaskId), false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Nhiệm vụ con hết thời gian chờ " + std::to_wstring(subtask.subtaskId), true);
             return IsStorySubtaskFinishedInCache(subtask.subtaskId);
         }
 
@@ -1311,7 +1311,7 @@ static bool RunStorySubtask(unsigned long long sessionId, const StoryTaskRecipe:
         retryClickCount = 0;
         if (!ReplyStoryDialogNode(sessionId, dialogId, npcId == 0 ? subtask.entryNpc : npcId,
                                   forceReply)) {
-            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Phản hồi đối thoại thất bại " + std::to_wstring(dialogId), false);
+            UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Phản hồi đối thoại thất bại " + std::to_wstring(dialogId), true);
             return false;
         }
     }
@@ -1447,6 +1447,7 @@ static DWORD WINAPI StoryTaskThreadProc(LPVOID lpParam) {
     } else {
         UpdateStoryTaskUi(L"Nhiệm vụ chính tuyến: Đã dừng", false);
     }
+    PushStoryTaskProgressToUi();
     return 0;
 }
 
@@ -1887,11 +1888,18 @@ void StoryTaskOnTaskFinishedResponse(const GamePacket& packet) {
     if (subtaskId == 0) {
         return;
     }
-    std::lock_guard<std::mutex> lock(g_storyTaskState.mutex);
-    if (std::find(g_storyTaskState.finishedSubtaskIds.begin(),
-                  g_storyTaskState.finishedSubtaskIds.end(),
-                  subtaskId) == g_storyTaskState.finishedSubtaskIds.end()) {
-        g_storyTaskState.finishedSubtaskIds.push_back(subtaskId);
+    bool addedFinished = false;
+    {
+        std::lock_guard<std::mutex> lock(g_storyTaskState.mutex);
+        if (std::find(g_storyTaskState.finishedSubtaskIds.begin(),
+                      g_storyTaskState.finishedSubtaskIds.end(),
+                      subtaskId) == g_storyTaskState.finishedSubtaskIds.end()) {
+            g_storyTaskState.finishedSubtaskIds.push_back(subtaskId);
+            addedFinished = true;
+        }
+    }
+    if (addedFinished) {
+        PushStoryTaskProgressToUi();
     }
 }
 

@@ -103,9 +103,15 @@
                 select.appendChild(option);
             });
 
-            // 尝试恢复之前选中的值
-            if (currentValue && select.querySelector(`option[value="${currentValue}"]`)) {
+            // 尝试恢复之前选中的值；若过滤后原 BOSS 已不在列表里，同步清空选中状态，防止误点进入隐藏 BOSS。
+            if (currentValue && currentValue !== '0' && select.querySelector(`option[value="${currentValue}"]`)) {
                 select.value = currentValue;
+            } else if (window.selectedBossId) {
+                window.selectedBossId = 0;
+                const info = document.getElementById('selected-boss-info');
+                if (info) {
+                    info.innerHTML = '<div class="flat-empty">Vui lòng chọn BOSS</div>';
+                }
             }
         };
 

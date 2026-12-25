@@ -152,27 +152,27 @@ bool LoadSpeedhackFromMemory() {
     if (ppRealQueryPerformanceCounter) *ppRealQueryPerformanceCounter = pOrigQueryPerformanceCounter;
 
     // 使用 MinHook 进行 HOOK
-    if (g_pfnMH_CreateHook && g_pfnMH_EnableHook) {
-        if (pSpeedhackGetTickCount64 && pOrigGetTickCount64) {
-            g_pfnMH_CreateHook(pOrigGetTickCount64, pSpeedhackGetTickCount64, (LPVOID*)ppRealGetTickCount64);
-            g_pfnMH_EnableHook(pOrigGetTickCount64);
-        }
-        if (pSpeedhackGetTickCount && pOrigGetTickCount) {
-            g_pfnMH_CreateHook(pOrigGetTickCount, pSpeedhackGetTickCount, (LPVOID*)ppRealGetTickCount);
-            g_pfnMH_EnableHook(pOrigGetTickCount);
-        }
-        if (pSpeedhackQueryPerformanceCounter && pOrigQueryPerformanceCounter) {
-            g_pfnMH_CreateHook(pOrigQueryPerformanceCounter, pSpeedhackQueryPerformanceCounter, (LPVOID*)ppRealQueryPerformanceCounter);
-            g_pfnMH_EnableHook(pOrigQueryPerformanceCounter);
-        }
-        // timeGetTime 也跳转到 GetTickCount 的实现（参考类_变速.xc）
-        if (pSpeedhackGetTickCount && pOrigTimeGetTime) {
-            g_pfnMH_CreateHook(pOrigTimeGetTime, pSpeedhackGetTickCount, nullptr);
-            g_pfnMH_EnableHook(pOrigTimeGetTime);
-        }
+    if (!g_pfnMH_CreateHook || !g_pfnMH_EnableHook) {
+        return false;
     }
+    bool hookedAny = false;
+    auto tryHook = [&](void* target, void* detour, LPVOID* ppOrig) {
+        if (!target || !detour) return;
+        const MH_STATUS createStatus = g_pfnMH_CreateHook(target, detour, ppOrig);
+        if (createStatus == MH_OK || createStatus == MH_ERROR_ALREADY_CREATED) {
+            const MH_STATUS enableStatus = g_pfnMH_EnableHook(target);
+            if (enableStatus == MH_OK || enableStatus == MH_ERROR_ALREADY_ENABLED) {
+                hookedAny = true;
+            }
+        }
+    };
+    tryHook(pOrigGetTickCount64, pSpeedhackGetTickCount64, reinterpret_cast<LPVOID*>(ppRealGetTickCount64));
+    tryHook(pOrigGetTickCount, pSpeedhackGetTickCount, reinterpret_cast<LPVOID*>(ppRealGetTickCount));
+    tryHook(pOrigQueryPerformanceCounter, pSpeedhackQueryPerformanceCounter, reinterpret_cast<LPVOID*>(ppRealQueryPerformanceCounter));
+    // timeGetTime 也跳转到 GetTickCount 的实现（参考类_变速.xc）
+    tryHook(pOrigTimeGetTime, pSpeedhackGetTickCount, nullptr);
 
-    return true;
+    return hookedAny;
 }
 
 // 游戏静音状态唯一 owner：音频会话快照和当前静音标记由这里统一维护。
@@ -188,8 +188,8 @@ struct ProgramAudioSessionState {
 
 ProgramAudioSessionState g_audioSessionState = { 1.0f, false };
 
-// 封包窗口状态
-bool g_is_packet_window_visible = false;
+// 封包窗口状态（UI 线程写、socket hook 线程读，必须原子）
+std::atomic<bool> g_is_packet_window_visible{false};
 RECT g_packet_window_rect = { 0 };
 
 // 自定义消息：在UI线程执行JS
@@ -205,82 +205,59 @@ std::wstring ShowSaveFileDialog(const std::wstring& initialDir = L"",
 std::wstring ShowOpenFileDialog(const std::wstring& initialDir = L"",
                                  const std::wstring& filter = L"");
 
-// 获取本程序的音频会话控制接口
-bool GetProgramAudioSession(IAudioSessionControl** ppSessionControl) {
+// 获取本程序的全部音频会话控制接口（Flash 与 WebView 各自可能创建独立会话）
+bool GetProgramAudioSessions(std::vector<CComPtr<IAudioSessionControl>>& sessions) {
+    sessions.clear();
     HRESULT hr = S_OK;
     CComPtr<IMMDeviceEnumerator> pEnumerator;
     CComPtr<IMMDevice> pDevice;
     CComPtr<IAudioSessionManager2> pSessionManager2;
     CComPtr<IAudioSessionEnumerator> pSessionEnumerator;
     int sessionCount = 0;
-    
-    // 创建设备枚举器
+
     hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), NULL, CLSCTX_ALL,
                          __uuidof(IMMDeviceEnumerator), (void**)&pEnumerator);
     if (FAILED(hr)) {
         return false;
     }
-    
-    // 获取默认音频输出设备
+
     hr = pEnumerator->GetDefaultAudioEndpoint(eRender, eConsole, &pDevice);
     if (FAILED(hr)) {
         return false;
     }
-    
-    // 获取音频会话管理器
+
     hr = pDevice->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL,
                           NULL, (void**)&pSessionManager2);
     if (FAILED(hr)) {
         return false;
     }
-    
-    // 获取会话枚举器
+
     hr = pSessionManager2->GetSessionEnumerator(&pSessionEnumerator);
     if (FAILED(hr)) {
         return false;
     }
-    
-    // 获取会话数量
+
     hr = pSessionEnumerator->GetCount(&sessionCount);
     if (FAILED(hr)) {
         return false;
     }
-    
-    // 获取当前进程ID
-    DWORD currentProcessId = GetCurrentProcessId();
-    
-    // 遍历所有音频会话，查找本程序的会话
+
+    const DWORD currentProcessId = GetCurrentProcessId();
     for (int i = 0; i < sessionCount; i++) {
         CComPtr<IAudioSessionControl> pSessionControl;
         CComPtr<IAudioSessionControl2> pSessionControl2;
         DWORD sessionProcessId = 0;
-        
-        hr = pSessionEnumerator->GetSession(i, &pSessionControl);
-        if (FAILED(hr)) {
-            continue;
-        }
-        
-        // 尝试获取 IAudioSessionControl2 接口
-        hr = pSessionControl->QueryInterface(__uuidof(IAudioSessionControl2), (void**)&pSessionControl2);
-        if (FAILED(hr)) {
-            continue;
-        }
-        
-        // 获取会话所属的进程ID
-        hr = pSessionControl2->GetProcessId(&sessionProcessId);
-        if (FAILED(hr)) {
-            continue;
-        }
-        
-        // 如果找到本程序的会话
+
+        if (FAILED(pSessionEnumerator->GetSession(i, &pSessionControl))) continue;
+        if (FAILED(pSessionControl->QueryInterface(__uuidof(IAudioSessionControl2), (void**)&pSessionControl2))) continue;
+        if (FAILED(pSessionControl2->GetProcessId(&sessionProcessId))) continue;
+
         if (sessionProcessId == currentProcessId) {
-            *ppSessionControl = pSessionControl.Detach();
-            return true;
+            sessions.push_back(pSessionControl);
         }
     }
-    
-    // 未找到本程序的音频会话
-    return false;
+
+    return !sessions.empty();
 }
 
 namespace {
@@ -397,70 +374,59 @@ bool ClearIECache() {
 
 // 使用Windows Session Audio API只静音本程序
 bool ToggleProgramVolume() {
-    HRESULT hr = S_OK;
-    CComPtr<IAudioSessionControl> pSessionControl;
-    CComPtr<ISimpleAudioVolume> pSimpleAudioVolume;
-    BOOL bMuted = FALSE;
-    float currentVolume = 0.0f;
-    
-    // 获取本程序的音频会话
-    if (!GetProgramAudioSession(&pSessionControl)) {
+    std::vector<CComPtr<IAudioSessionControl>> sessions;
+    if (!GetProgramAudioSessions(sessions)) {
         return false;
     }
-    
-    // 获取音量控制接口
-    hr = pSessionControl->QueryInterface(__uuidof(ISimpleAudioVolume), (void**)&pSimpleAudioVolume);
-    if (FAILED(hr)) {
-        return false;
-    }
-    
-    // 获取当前音量
-    hr = pSimpleAudioVolume->GetMasterVolume(&currentVolume);
-    if (FAILED(hr)) {
-        return false;
-    }
-    
-    // 获取当前静音状态
-    hr = pSimpleAudioVolume->GetMute(&bMuted);
-    if (FAILED(hr)) {
-        return false;
-    }
-    
-    // 切换静音状态
-    if (!g_isGameMuted) {
-        // 当前未静音，保存原始状态并静音
-        g_audioSessionState.originalVolume = currentVolume;
-        g_audioSessionState.originalMuted = (bMuted != FALSE);
-        
-        // 设置音量为0或静音
-        hr = pSimpleAudioVolume->SetMasterVolume(0.0f, NULL);
-        if (FAILED(hr)) {
-            return false;
+
+    const bool targetMute = !g_isGameMuted.load();
+    bool snapshotCaptured = false;
+    bool updatedAny = false;
+
+    for (auto& pSessionControl : sessions) {
+        CComPtr<ISimpleAudioVolume> pSimpleAudioVolume;
+        if (FAILED(pSessionControl->QueryInterface(__uuidof(ISimpleAudioVolume), (void**)&pSimpleAudioVolume))) {
+            continue;
         }
-        
-        g_isGameMuted = true;
-    } else {
-        // 当前已静音，恢复原始状态
-        hr = pSimpleAudioVolume->SetMasterVolume(g_audioSessionState.originalVolume, NULL);
-        if (FAILED(hr)) {
-            return false;
+
+        if (targetMute) {
+            if (!snapshotCaptured) {
+                float currentVolume = 1.0f;
+                BOOL bMuted = FALSE;
+                if (SUCCEEDED(pSimpleAudioVolume->GetMasterVolume(&currentVolume)) &&
+                    SUCCEEDED(pSimpleAudioVolume->GetMute(&bMuted))) {
+                    g_audioSessionState.originalVolume = currentVolume;
+                    g_audioSessionState.originalMuted = (bMuted != FALSE);
+                    snapshotCaptured = true;
+                }
+            }
+            const HRESULT volHr = pSimpleAudioVolume->SetMasterVolume(0.0f, NULL);
+            const HRESULT muteHr = pSimpleAudioVolume->SetMute(TRUE, NULL);
+            if (SUCCEEDED(volHr) || SUCCEEDED(muteHr)) {
+                updatedAny = true;
+            }
+        } else {
+            const HRESULT volHr = pSimpleAudioVolume->SetMasterVolume(g_audioSessionState.originalVolume, NULL);
+            const HRESULT muteHr = pSimpleAudioVolume->SetMute(g_audioSessionState.originalMuted ? TRUE : FALSE, NULL);
+            if (SUCCEEDED(volHr) || SUCCEEDED(muteHr)) {
+                updatedAny = true;
+            }
         }
-        
-        hr = pSimpleAudioVolume->SetMute(g_audioSessionState.originalMuted, NULL);
-        if (FAILED(hr)) {
-            return false;
-        }
-        
-        g_isGameMuted = false;
     }
-    
+
+    if (!updatedAny) {
+        return false;
+    }
+
+    g_isGameMuted = targetMute;
+
     // 更新 JavaScript 端的静音按钮状态
     std::wstring jsCode = L"if(window.updateMuteButtonState) { window.updateMuteButtonState(";
     jsCode += g_isGameMuted ? L"true" : L"false";
     jsCode += L"); }";
-    
+
     UIBridge::Instance().ExecuteJS(jsCode);
-    
+
     return true;
 }
 
@@ -527,7 +493,7 @@ void UpdateIEEWindowRegion()
     int hole_w = g_packet_window_rect.right; // 这里在JS中传的是width
     int hole_h = g_packet_window_rect.bottom; // 这里在JS中传的是height
 
-    if (!g_is_packet_window_visible) {
+    if (!g_is_packet_window_visible.load()) {
         // 恢复 IE 浏览框为完整矩形
         SetWindowRgnRecursive(g_hwnd_webbrowser, NULL, TRUE);
     } else {
@@ -950,8 +916,10 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         UIBridge::Instance().FlushPacketEntries();
         break;
     case AppMessage::kDecomposeComplete:
-        // 在UI线程中安全地调用分解完成的JavaScript回调
-        ExecuteScriptInWebView2(L"if(window.onDecomposeComplete) window.onDecomposeComplete();");
+        // 在UI线程中安全地调用分解完成的JavaScript回调，并将成功/失败状态传给前端。
+        ExecuteScriptInWebView2(wParam != 0
+            ? L"if(window.onDecomposeComplete) window.onDecomposeComplete(true);"
+            : L"if(window.onDecomposeComplete) window.onDecomposeComplete(false);");
         break;
     case AppMessage::kDecomposeHexPacket:
         // 清理十六进制封包数据内存

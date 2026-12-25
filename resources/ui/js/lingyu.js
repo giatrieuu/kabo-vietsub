@@ -32,7 +32,11 @@
             for (const index of window.selectedLingyuIndices) {
                 if (!currentIndices.has(index)) window.selectedLingyuIndices.delete(index);
             }
-            window.renderLingyuList(data.items);
+            if (typeof window.applyLingyuSort === 'function') {
+                window.applyLingyuSort();
+            } else {
+                window.renderLingyuList(data.items);
+            }
             window.updateSelectedLingyuDisplay();
         };
 
@@ -112,7 +116,11 @@
                 window.selectedLingyuIndices.add(index);
                 window.addToDecomposeQueueFromSelection(current);
             }
-            window.renderLingyuList(window.currentLingyuData.items);
+            if (typeof window.applyLingyuSort === 'function') {
+                window.applyLingyuSort();
+            } else {
+                window.renderLingyuList(window.currentLingyuData.items);
+            }
             window.updateSelectedLingyuDisplay();
         };
 
@@ -188,18 +196,33 @@
                 return;
             }
 
-            // 不使用confirm，直接清空队列
+            // 不使用confirm，直接清空队列并同步清除左侧选中态，避免重新添加要点两次
             window.decomposeQueue = [];
+            window.selectedLingyuIndices.clear();
             window.renderDecomposeQueue();
+            if (typeof window.applyLingyuSort === 'function') {
+                window.applyLingyuSort();
+            } else if (window.currentLingyuData && Array.isArray(window.currentLingyuData.items)) {
+                window.renderLingyuList(window.currentLingyuData.items);
+            }
+            window.updateSelectedLingyuDisplay();
         };
 
         // 从分解队列中移除单个项目
         window.removeItemFromDecomposeQueue = function(index) {
-            // 从队列中移除指定索引的项目
-            window.decomposeQueue = window.decomposeQueue.filter(q => q.index !== index);
+            const indexStr = String(index);
+            // 从队列中移除指定索引的项目并同步取消左侧高亮
+            window.decomposeQueue = window.decomposeQueue.filter(q => String(q.index) !== indexStr);
+            window.selectedLingyuIndices.delete(indexStr);
 
-            // 重新渲染队列
+            // 重新渲染队列与左侧列表
             window.renderDecomposeQueue();
+            if (typeof window.applyLingyuSort === 'function') {
+                window.applyLingyuSort();
+            } else if (window.currentLingyuData && Array.isArray(window.currentLingyuData.items)) {
+                window.renderLingyuList(window.currentLingyuData.items);
+            }
+            window.updateSelectedLingyuDisplay();
         };
 
         window.renderDecomposeQueue = function() {
@@ -268,11 +291,18 @@
             }
         };
 
-        window.onDecomposeComplete = function() {
+        window.onDecomposeComplete = function(success) {
             if (!pendingDecomposeIndices) return;
             const submitted = pendingDecomposeIndices;
             pendingDecomposeIndices = null;
+            if (success === false) {
+                window.updateHelperText('Phân giải Linh Ngọc thất bại, vui lòng thử lại');
+                return;
+            }
             window.decomposeQueue = window.decomposeQueue.filter(item => !submitted.has(item.index));
+            for (const idx of submitted) {
+                window.selectedLingyuIndices.delete(idx);
+            }
             window.renderDecomposeQueue();
             window.queryLingyu();
         };

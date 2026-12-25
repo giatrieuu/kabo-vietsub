@@ -47,7 +47,27 @@
             status.style.color = type === 'error' ? '#c62828' : type === 'success' ? '#2e7d32' : 'var(--color-text-secondary)';
         }
 
-        window.updateDungeonJumpStatus = function(text) {
+        window.updateDungeonJumpStatus = function(text, phase) {
+            if (phase === 'completed') {
+                setDungeonJumpState('idle');
+                updateDungeonStatus(text || 'Nhảy tầng hoàn tất', 'success');
+                return;
+            }
+            if (phase === 'failed') {
+                setDungeonJumpState('idle');
+                updateDungeonStatus(text || 'Nhảy tầng phó bản: Khởi động thất bại', 'error');
+                return;
+            }
+            if (phase === 'stopped' || phase === 'idle') {
+                setDungeonJumpState('idle');
+                updateDungeonStatus(text || 'Nhảy tầng phó bản: Đã dừng', 'info');
+                return;
+            }
+            if (phase === 'running') {
+                setDungeonJumpState('requested');
+                updateDungeonStatus(text, 'info');
+                return;
+            }
             if (dungeonJumpState === 'stopping' && text === 'Nhảy tầng phó bản: Đã dừng') {
                 setDungeonJumpState('idle');
                 updateDungeonStatus(text, 'info');

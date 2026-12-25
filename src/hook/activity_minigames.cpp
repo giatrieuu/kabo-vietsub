@@ -235,9 +235,9 @@ BOOL StartOneKeyHeavenFuruiPacket(int maxBoxes) {
     }
     if (g_heavenFuruiRunning.load()) {
         // 运行期界面上的开始按钮是禁用的，能走到这里说明是脚本重放：
-        // 先作废旧会话，用户重新点开始即可，不能只 return TRUE 冒充"已启动"。
+        // 先作废旧会话并返回 FALSE，让外层触发 onHeavenFuruiComplete() 复位按钮，用户重新点开始即可。
         StopHeavenFurui();
-        return TRUE;
+        return FALSE;
     }
     SetHeavenFuruiMaxBoxes(maxBoxes);
     const int session = g_heavenFuruiSession.fetch_add(1) + 1;

@@ -38,7 +38,11 @@
                 const monsterData = typeof data === 'string' ? JSON.parse(data) : data;
                 if (!monsterData || !Array.isArray(monsterData.monsters) || !monsterData.monsters.every(item => item && typeof item === 'object')) return;
                 const previous = window.currentMonsterData.monsters[window.selectedMonsterIndex];
-                const index = previous && previous.iid > 0 ? monsterData.monsters.findIndex(item => item.iid === previous.iid) : -1;
+                const index = previous
+                    ? (previous.id > 0
+                        ? monsterData.monsters.findIndex(item => item.id === previous.id)
+                        : (previous.iid > 0 ? monsterData.monsters.findIndex(item => item.iid === previous.iid) : -1))
+                    : -1;
                 window.currentMonsterData = monsterData;
                 window.selectedMonsterIndex = index;
                 window.renderMonsterList(monsterData.monsters);

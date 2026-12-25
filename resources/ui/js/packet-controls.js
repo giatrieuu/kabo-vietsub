@@ -2,13 +2,19 @@
         var packetWindow = document.getElementById('packet-window');
         var togglePacketBtn = document.getElementById('toggle-packet-window');
         var closePacketBtn = document.getElementById('close-packet-window');
+        var closePacketWindowTimer = null;
 
         function closePacketWindow() {
+            if (closePacketWindowTimer) {
+                clearTimeout(closePacketWindowTimer);
+                closePacketWindowTimer = null;
+            }
             packetWindow.style.opacity = '0';
             // 等淡出动画结束后再隐藏窗口并通知宿主。
-            setTimeout(function() {
+            closePacketWindowTimer = setTimeout(function() {
+                closePacketWindowTimer = null;
                 packetWindow.style.display = 'none';
-                togglePacketBtn.textContent = 'Hiện gói tin';
+                togglePacketBtn.textContent = 'Xem gói tin';
                 if (window.chrome && window.chrome.webview) {
                     window.chrome.webview.postMessage({
                         type: 'packet_window_visible',
@@ -22,24 +28,28 @@
         // 显示/隐藏封包窗口
         if (togglePacketBtn) {
             togglePacketBtn.addEventListener('click', function() {
-                if (packetWindow.style.display === 'none' || packetWindow.style.display === '') {
+                if (packetWindow.style.display === 'none' || packetWindow.style.display === '' || closePacketWindowTimer) {
+                    if (closePacketWindowTimer) {
+                        clearTimeout(closePacketWindowTimer);
+                        closePacketWindowTimer = null;
+                    }
                     // 显示窗口
                     packetWindow.style.display = 'block';
                     // 添加动画效果
                     setTimeout(function() {
                         packetWindow.style.opacity = '1';
                         packetWindow.style.transform = 'translateY(0)';
-                        // 获取窗口位置和大小
+                        // 获取窗口位置和大小（取整，避免高 DPI/缩放小数导致 C++ TryParseUInt32 解析为 0）
                         var rect = packetWindow.getBoundingClientRect();
                         // 发送postMessage通知C++端弹窗显示
                         if (window.chrome && window.chrome.webview) {
                             window.chrome.webview.postMessage({
                                 type: 'packet_window_visible',
                                 visible: true,
-                                left: rect.left,
-                                top: rect.top,
-                                width: rect.width,
-                                height: rect.height
+                                left: Math.max(0, Math.round(rect.left)),
+                                top: Math.max(0, Math.round(rect.top)),
+                                width: Math.max(0, Math.round(rect.width)),
+                                height: Math.max(0, Math.round(rect.height))
                             });
                         }
                     }, 10);
@@ -418,8 +428,10 @@
                 // 获取发送设置
                 var sendCountInput = document.getElementById('send-count');
                 var sendDelayInput = document.getElementById('send-delay');
-                var sendCount = sendCountInput ? parseInt(sendCountInput.value) || 1 : 1;
-                var sendDelay = sendDelayInput ? parseInt(sendDelayInput.value) || 300 : 300;
+                var parsedCount = sendCountInput ? parseInt(sendCountInput.value, 10) : NaN;
+                var sendCount = Number.isNaN(parsedCount) ? 1 : Math.max(1, parsedCount);
+                var parsedDelay = sendDelayInput ? parseInt(sendDelayInput.value, 10) : NaN;
+                var sendDelay = Number.isNaN(parsedDelay) ? 300 : Math.max(0, parsedDelay);
 
                 // 发送配置到C++端
                 if (window.chrome && window.chrome.webview) {
@@ -449,7 +461,7 @@
         if (window.chrome && window.chrome.webview) {
             window.chrome.webview.addEventListener('message', function(event) {
                 if (event.data && typeof event.data === 'object' && event.data.type === 'add_packet') {
-                    addPacketToUI(event.data.direction, event.data.hex, event.data.time, event.data.label || '');
+                    addPacketToUI(event.data.index, event.data.direction, event.data.hex, event.data.time, event.data.label || '');
                 }
             });
         }

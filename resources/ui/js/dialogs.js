@@ -76,13 +76,18 @@
             // 绑定确定按钮事件
             confirmBtn.onclick = function() {
                 const key = input.value.trim();
-                if (key) {
-                    if (window.chrome && window.chrome.webview) {
-                        window.chrome.webview.postMessage({
-                            type: 'key-login',
-                            key: key
-                        });
+                if (!key) {
+                    if (typeof window.updateHelperText === 'function') {
+                        window.updateHelperText('Vui lòng nhập Key đăng nhập');
                     }
+                    input.focus();
+                    return;
+                }
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage({
+                        type: 'key-login',
+                        key: key
+                    });
                 }
                 hideKeyLoginDialog();
             };

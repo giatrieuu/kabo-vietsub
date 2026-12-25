@@ -271,6 +271,9 @@ static void RunDailyTasks(DWORD flags) {
         if (SendStormTrialPacket()) ++completedCount;
     }
     
+    // 先释放运行锁再通知前端解锁按钮，避免前端立刻重点击中 g_dailyTasksRunning==true 导致按钮卡死。
+    g_dailyTasksRunning.store(false);
+
     if (!ManagedThread::StopRequested()) {
         const std::wstring summary = L"Hoạt động ngày kết thúc: Đã xác nhận xong " + std::to_wstring(completedCount) +
             L"/" + std::to_wstring(totalCount) + L" mục, đã gửi chưa xác nhận " +
@@ -283,7 +286,11 @@ static void RunDailyTasks(DWORD flags) {
 }
 
 void StartDailyTasksAsync(DWORD flags) {
-    if (flags == 0) return;
+    if (flags == 0) {
+        UIBridge::Instance().ExecuteJS(
+            L"if(window.updateDailyTaskStatus) window.updateDailyTaskStatus(\"Vui lòng chọn ít nhất một hoạt động\", false);");
+        return;
+    }
     
     bool expected = false;
     if (!g_dailyTasksRunning.compare_exchange_strong(expected, true)) {

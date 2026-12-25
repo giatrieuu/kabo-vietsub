@@ -156,7 +156,10 @@ void ProcessRunCompetitionResponse(const GamePacket& packet) {
 void StartRunCompetitionAsync(int sweepTimes) {
     bool expected = false;
     if (!g_runCompetitionRunning.compare_exchange_strong(expected, true)) {
-        return;  // 上一轮还在跑，忽略这次点击
+        SendCounter busy;
+        busy.note = L"đang chạy lượt trước";
+        ReportActivityResult(L"Chạy vượt chướng ngại", busy);
+        return;
     }
 
     if (sweepTimes <= 0) {
@@ -164,9 +167,10 @@ void StartRunCompetitionAsync(int sweepTimes) {
     }
 
     const bool started = ManagedThread::Start(L"run_competition", [sweepTimes]() {
-        RunningGuard guard{g_runCompetitionRunning};
+        // 声明顺序决定析构顺序：先析构 RunningGuard 释放运行锁，再析构 ReportOnExit 通知界面。
         SendCounter counter;
         ReportOnExit report{counter, L"Chạy vượt chướng ngại"};
+        RunningGuard guard{g_runCompetitionRunning};
 
         // 1) open_ui：打开活动界面（RunControl.as:120 OPEN_ACTIVE 分支）。
         counter.Add(SendActivityAction(Opcode::ACT_RUN_COMPETITION, "open_ui"));
@@ -240,13 +244,19 @@ void StartRunCompetitionAsync(int sweepTimes) {
 
     if (!started) {
         g_runCompetitionRunning.store(false);
+        SendCounter fail;
+        fail.note = L"khởi tạo luồng thất bại";
+        ReportActivityResult(L"Chạy vượt chướng ngại", fail);
     }
 }
 
 void StartJinpingfuWishAsync(int roundCount, int holdMs) {
     bool expected = false;
     if (!g_jinpingfuWishRunning.compare_exchange_strong(expected, true)) {
-        return;  // 上一轮还在跑，忽略这次点击
+        SendCounter busy;
+        busy.note = L"đang chạy lượt trước";
+        ReportActivityResult(L"Cầu nguyện Kim Bình Phủ", busy);
+        return;
     }
 
     if (roundCount <= 0) {
@@ -257,9 +267,9 @@ void StartJinpingfuWishAsync(int roundCount, int holdMs) {
     }
 
     const bool started = ManagedThread::Start(L"jinpingfu_wish", [roundCount, holdMs]() {
-        RunningGuard guard{g_jinpingfuWishRunning};
         SendCounter counter;
         ReportOnExit report{counter, L"Cầu nguyện Kim Bình Phủ"};
+        RunningGuard guard{g_jinpingfuWishRunning};
 
         // 祈愿是场景活动：必须先站在 22004 里，否则 start 没有可作用的场景对象。
         SendEnterScenePacket(Opcode::SCENE_JINPINGFU);
@@ -286,13 +296,19 @@ void StartJinpingfuWishAsync(int roundCount, int holdMs) {
 
     if (!started) {
         g_jinpingfuWishRunning.store(false);
+        SendCounter fail;
+        fail.note = L"khởi tạo luồng thất bại";
+        ReportActivityResult(L"Cầu nguyện Kim Bình Phủ", fail);
     }
 }
 
 void StartGomokuAsync(int roundCount) {
     bool expected = false;
     if (!g_gomokuRunning.compare_exchange_strong(expected, true)) {
-        return;  // 上一轮还在跑，忽略这次点击
+        SendCounter busy;
+        busy.note = L"đang chạy lượt trước";
+        ReportActivityResult(L"Hoạt động bản đồ", busy);
+        return;
     }
 
     if (roundCount <= 0) {
@@ -300,9 +316,9 @@ void StartGomokuAsync(int roundCount) {
     }
 
     const bool started = ManagedThread::Start(L"gomoku_battle", [roundCount]() {
-        RunningGuard guard{g_gomokuRunning};
         SendCounter counter;
         ReportOnExit report{counter, L"Hoạt động bản đồ"};
+        RunningGuard guard{g_gomokuRunning};
 
         SendEnterScenePacket(Opcode::SCENE_GOMOKU);
         if (!ManagedThread::SleepCancellable(SCENE_SETTLE_MS)) {
@@ -351,5 +367,8 @@ void StartGomokuAsync(int roundCount) {
 
     if (!started) {
         g_gomokuRunning.store(false);
+        SendCounter fail;
+        fail.note = L"khởi tạo luồng thất bại";
+        ReportActivityResult(L"Hoạt động bản đồ", fail);
     }
 }

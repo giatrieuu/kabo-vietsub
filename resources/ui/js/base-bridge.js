@@ -27,6 +27,9 @@
             if (typeof reanimateTabContent === 'function') {
                 reanimateTabContent(activeTab);
             }
+            if (tabName === 'helper-log' && typeof window.scheduleHelperLogScroll === 'function') {
+                window.scheduleHelperLogScroll();
+            }
         }
 
         function openSubTab(evt, tabName) {
@@ -206,7 +209,11 @@
                 clearIECacheBtn.classList.remove('cache-cleared', 'cache-clear-failed');
                 clearIECacheBtn.classList.add('cache-clearing');
                 clearCacheText.textContent = 'Đang xóa';
-                window.chrome.webview.postMessage('clear-ie-cache');
+                try {
+                    window.chrome.webview.postMessage('clear-ie-cache');
+                } catch (e) {
+                    window.onClearIECacheFinished(false);
+                }
             });
         }
 
@@ -246,6 +253,6 @@
 
             clearIECacheResetTimer = setTimeout(function() {
                 clearIECacheBtn.classList.remove('cache-cleared', 'cache-clear-failed');
-                clearCacheText.textContent = 'Xóa bộ nhớ đệm';
+                clearCacheText.textContent = 'Xóa cache';
             }, 1800);
         };

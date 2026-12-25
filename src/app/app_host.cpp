@@ -4,11 +4,12 @@
 #include <exdisp.h>
 #include <atlbase.h>
 
+#include <atomic>
 #include <string>
 
 extern CComPtr<IWebBrowser2> g_pWebBrowser;
 extern HWND g_hwnd_webbrowser;
-extern bool g_is_packet_window_visible;
+extern std::atomic<bool> g_is_packet_window_visible;
 extern RECT g_packet_window_rect;
 
 using SpeedhackInitializeFunc = void (__stdcall *)(float);
@@ -40,7 +41,8 @@ void BeginWindowDrag() {
     }
 
     ReleaseCapture();
-    SendMessage(g_hWnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    // 异步投递拖拽消息，避免在 WebView2 的 WebMessageReceived 回调里同步进入模态拖拽循环。
+    PostMessageW(g_hWnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
 }
 
 void MinimizeMainWindow() {
@@ -107,18 +109,18 @@ void ExecuteScript(const std::wstring& script) {
 }
 
 void SetPacketWindowState(bool visible, const RECT& rect) {
-    g_is_packet_window_visible = visible;
+    g_is_packet_window_visible.store(visible);
     if (visible) {
         g_packet_window_rect = rect;
     }
 }
 
 void SetPacketWindowVisible(bool visible) {
-    g_is_packet_window_visible = visible;
+    g_is_packet_window_visible.store(visible);
 }
 
 bool IsPacketWindowVisible() {
-    return g_is_packet_window_visible;
+    return g_is_packet_window_visible.load();
 }
 
 void UpdateBrowserRegion() {

@@ -268,7 +268,10 @@ void ProcessSpiritSendSpiritResponse(const GamePacket& packet) {
  * @param packet 响应封包
  */
 void ProcessSpiritPlayerInfoResponse(const GamePacket& packet) {
-    if (packet.body.size() < 4) return;
+    if (packet.body.size() < 4) {
+        NotifySpiritAlert(L"Thông tin người chơi trả về không đầy đủ");
+        return;
+    }
 
     const BYTE* body = packet.body.data();
     size_t offset = 0;
