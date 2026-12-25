@@ -161,7 +161,7 @@ bool LoadSpeedhackFromMemory() {
         const MH_STATUS createStatus = g_pfnMH_CreateHook(target, detour, ppOrig);
         if (createStatus == MH_OK || createStatus == MH_ERROR_ALREADY_CREATED) {
             const MH_STATUS enableStatus = g_pfnMH_EnableHook(target);
-            if (enableStatus == MH_OK || enableStatus == MH_ERROR_ALREADY_ENABLED) {
+            if (enableStatus == MH_OK || enableStatus == MH_ERROR_ENABLED) {
                 hookedAny = true;
             }
         }
